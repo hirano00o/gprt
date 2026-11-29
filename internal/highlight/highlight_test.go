@@ -270,3 +270,39 @@ func TestLinesForLanguage_OverLimitsReturnsNil(t *testing.T) {
 		t.Errorf("LinesForLanguage(long line) = %+v, %v; want nil, nil", got, err)
 	}
 }
+
+// TestLines_TokenTextEqualsInputLine pins that carriage returns survive
+// tokenising: diff lines of CRLF files keep their "\r", and consumers overlay
+// ranges on the token text by byte offset.
+func TestLines_TokenTextEqualsInputLine(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name  string
+		lines []string
+	}{
+		{"lf", []string{"a := 1", "b := 2"}},
+		{"crlf", []string{"a := 1\r", "b := 2\r"}},
+		{"lone cr inside a line", []string{"a := 1 // x\ry", "b := 2", "c := 3"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := New(Options{}).Lines("x.go", tc.lines)
+			if err != nil {
+				t.Fatalf("Lines error = %v", err)
+			}
+			if len(got) != len(tc.lines) {
+				t.Fatalf("len = %d, want %d", len(got), len(tc.lines))
+			}
+			for i, toks := range got {
+				var sb strings.Builder
+				for _, tk := range toks {
+					sb.WriteString(tk.Text)
+				}
+				if sb.String() != tc.lines[i] {
+					t.Errorf("line %d token text = %q, want %q", i, sb.String(), tc.lines[i])
+				}
+			}
+		})
+	}
+}

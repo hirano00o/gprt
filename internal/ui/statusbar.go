@@ -73,7 +73,6 @@ func (sb *statusBarView) Draw(screen tcell.Screen) {
 	if sb.toast != "" {
 		left = []widget.Span{{Text: sb.toast, Style: sb.toastStyle}}
 	}
-	widget.DrawSpans(screen, x, y, width, left)
 
 	var right []widget.Span
 	if sb.errorMarker != "" {
@@ -82,14 +81,17 @@ func (sb *statusBarView) Draw(screen tcell.Screen) {
 	if sb.right != "" {
 		right = append(right, widget.Span{Text: sb.right, Style: theme.Muted})
 	}
-	if len(right) == 0 {
-		return
-	}
 	rightWidth := widget.SpanWidth(right)
 	if rightWidth > width {
-		return
+		// No room for the summary: the left side keeps the whole bar.
+		rightWidth = 0
 	}
-	widget.DrawSpans(screen, x+width-rightWidth, y, rightWidth, right)
+	// The left side is clipped to what the summary leaves free, so drawing
+	// the summary afterwards never half-covers a wide glyph.
+	widget.DrawSpans(screen, x, y, width-rightWidth, left)
+	if rightWidth > 0 {
+		widget.DrawSpans(screen, x+width-rightWidth, y, rightWidth, right)
+	}
 }
 
 // hintForFocus returns the left-hand key hint text for whatever pane

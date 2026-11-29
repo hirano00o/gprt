@@ -294,7 +294,7 @@ func (a *App) jumpToMatch(idx int) {
 	if m.path != a.currentFilePath {
 		a.openFile(m.path)
 		if node := a.findTreeNodeByPath(m.path); node != nil {
-			a.treeView.SetCurrentNode(node)
+			a.selectTreeNode(node)
 		}
 	}
 

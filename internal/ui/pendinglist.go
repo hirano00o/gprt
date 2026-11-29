@@ -251,45 +251,31 @@ func (a *App) openPendingListEntry() {
 		a.openReviewCommentEditComposer(entry.comment)
 		return
 	}
-	// Only close the list once the draft's own target actually opens —
-	// a draft this dialog cannot resolve (an edit whose comment ID no
+	// A draft this dialog cannot resolve (an edit whose comment ID no
 	// longer matches anything, or a Kind this milestone's UI never opens
 	// from here, such as a pending review's own body or an in-progress PR
 	// body edit) toasts instead, leaving the list open rather than
 	// silently doing nothing.
-	if !a.openDraftFromList(entry.draft) {
+	if !a.draftOpensFromList(entry.draft) {
 		a.showToast("cannot open this draft here", theme.Warning)
 		return
 	}
+	// Closed before the composer opens: the composer captures the focus
+	// to return to on close, and closing the list afterwards would both
+	// pull focus off the composer and leave it returning to the list.
 	a.closePendingList()
+	a.openDraftFromList(entry.draft)
 }
 
-// openDraftFromList dispatches to the composer opener matching d.Key.Kind,
-// reporting whether it actually found one to open.
-func (a *App) openDraftFromList(d drafts.Draft) bool {
+// draftOpensFromList reports whether openDraftFromList has a composer to
+// open for d.
+func (a *App) draftOpensFromList(d drafts.Draft) bool {
 	switch d.Key.Kind {
-	case drafts.KindComment:
-		if path, side, start, line, ok := parseLineAnchor(d.Key.Anchor); ok {
-			a.openFilesTabAndFile(path)
-			a.diffView.JumpToAnchor(side, line)
-			a.openLineOrRangeComposer(path, diff.Range{StartSide: side, Side: side, StartLine: start, Line: line})
-			return true
-		}
-		// Not a line/range anchor: a general PR comment draft (Anchor ==
-		// "issue", see openGeneralCommentComposer's own draftKey).
-		a.switchTab("pr", 0)
-		a.openGeneralCommentComposer()
-		return true
-	case drafts.KindFile:
-		path := strings.TrimPrefix(d.Key.Anchor, "file:")
-		a.openFilesTabAndFile(path)
-		a.openFileCommentComposer(path)
-		return true
-	case drafts.KindReply:
-		a.openReplyComposer(d.Key.Anchor, a.threadAuthorFor(d.Key.Anchor))
+	case drafts.KindComment, drafts.KindFile, drafts.KindReply:
 		return true
 	case drafts.KindEdit:
-		return a.openEditDraftFromList(d.Key.Anchor)
+		issue, review := a.findEditTarget(d.Key.Anchor)
+		return issue != nil || review != nil
 	default:
 		// KindReview (a pending review's own body) and KindPRBody have no
 		// composer this milestone's UI opens from the pending list.
@@ -297,42 +283,76 @@ func (a *App) openDraftFromList(d drafts.Draft) bool {
 	}
 }
 
-// openEditDraftFromList reopens the edit composer for a KindEdit draft
-// (anchored by comment ID): an issue comment (PR tab) or a review comment
-// (diff), whichever the ID actually belongs to on the current pull
-// request — a KindEdit draft's anchor alone does not say which. Reports
-// false when commentID matches neither (the comment it was drafted for
-// was deleted, or the pull request's own data has not loaded that far).
-func (a *App) openEditDraftFromList(commentID string) bool {
+// openDraftFromList dispatches to the composer opener matching d.Key.Kind.
+// Callers check draftOpensFromList first.
+func (a *App) openDraftFromList(d drafts.Draft) {
+	switch d.Key.Kind {
+	case drafts.KindComment:
+		if path, side, start, line, ok := parseLineAnchor(d.Key.Anchor); ok {
+			a.openFilesTabAndFile(path)
+			a.diffView.JumpToAnchor(side, line)
+			a.openLineOrRangeComposer(path, diff.Range{StartSide: side, Side: side, StartLine: start, Line: line})
+			return
+		}
+		// Not a line/range anchor: a general PR comment draft (Anchor ==
+		// "issue", see openGeneralCommentComposer's own draftKey).
+		a.switchTab("pr", 0)
+		a.openGeneralCommentComposer()
+	case drafts.KindFile:
+		path := strings.TrimPrefix(d.Key.Anchor, "file:")
+		a.openFilesTabAndFile(path)
+		a.openFileCommentComposer(path)
+	case drafts.KindReply:
+		a.openReplyComposer(d.Key.Anchor, a.threadAuthorFor(d.Key.Anchor))
+	case drafts.KindEdit:
+		a.openEditDraftFromList(d.Key.Anchor)
+	}
+}
+
+// findEditTarget returns the issue comment (PR tab) or review comment
+// (diff) a KindEdit draft anchored by commentID belongs to on the current
+// pull request — the anchor alone does not say which. Both are nil when
+// commentID matches neither (the comment it was drafted for was deleted,
+// or the pull request's own data has not loaded that far).
+func (a *App) findEditTarget(commentID string) (*model.IssueComment, *model.ReviewComment) {
 	pr := a.deps.Store.CurrentPR()
 	if pr == nil {
-		return false
+		return nil, nil
 	}
 	for _, item := range pr.Timeline {
 		if item.Kind == model.TimelineKindIssueComment && item.IssueComment != nil && item.IssueComment.ID == commentID {
-			ref, ok := a.deps.Store.CurrentRef()
-			if !ok {
-				return false
-			}
-			a.openComposer(composerTarget{
-				kind:      composerKindEdit,
-				ref:       ref,
-				commentID: commentID,
-				title:     "Edit comment by @" + item.IssueComment.Author.Login,
-				draftKey:  drafts.Key{PR: ref.Key(), Kind: drafts.KindEdit, Anchor: commentID},
-			}, item.IssueComment.Body)
-			return true
+			return item.IssueComment, nil
 		}
 	}
 	for _, t := range pr.ReviewThreads {
-		for _, c := range t.Comments {
-			if c.ID == commentID {
-				a.openReviewCommentEditComposer(c)
-				return true
+		for i := range t.Comments {
+			if t.Comments[i].ID == commentID {
+				return nil, &t.Comments[i]
 			}
 		}
 	}
-	return false
+	return nil, nil
+}
+
+// openEditDraftFromList reopens the edit composer for a KindEdit draft that
+// findEditTarget resolves.
+func (a *App) openEditDraftFromList(commentID string) {
+	issue, review := a.findEditTarget(commentID)
+	if review != nil {
+		a.openReviewCommentEditComposer(*review)
+		return
+	}
+	ref, ok := a.deps.Store.CurrentRef()
+	if issue == nil || !ok {
+		return
+	}
+	a.openComposer(composerTarget{
+		kind:      composerKindEdit,
+		ref:       ref,
+		commentID: commentID,
+		title:     "Edit comment by @" + issue.Author.Login,
+		draftKey:  drafts.Key{PR: ref.Key(), Kind: drafts.KindEdit, Anchor: commentID},
+	}, issue.Body)
 }
 
 // threadAuthorFor returns threadID's first comment's author login, or

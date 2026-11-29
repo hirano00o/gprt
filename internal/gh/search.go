@@ -209,22 +209,36 @@ func stateTerm(state string) string {
 	}
 }
 
-// hasStateQualifier reports whether query already restricts by state, so
-// BuildSearchQuery does not layer a conflicting state term of its own on
-// top of a user-supplied custom section query. Negated forms (-state:,
+// hasQualifier reports whether query already carries a qualifier named one
+// of names (matched case-insensitively, negated "-name:" forms included), so
+// BuildSearchQuery does not layer a conflicting qualifier of its own on top
+// of a user-supplied custom section query.
+func hasQualifier(query string, names ...string) bool {
+	for _, tok := range strings.Fields(strings.ToLower(query)) {
+		tok = strings.TrimPrefix(tok, "-")
+		for _, name := range names {
+			if strings.HasPrefix(tok, name+":") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// hasStateQualifier reports whether query already restricts by state:
+// state:, or one of the is: forms that imply one. Negated forms (-state:,
 // -is:open/closed/merged) count too: a query that already excludes a
 // state is just as much "already restricting by state" as one that
 // includes it, and layering gprt's own state:open on top of, say,
 // -state:closed would needlessly narrow the user's query rather than
 // leaving it alone as documented.
 func hasStateQualifier(query string) bool {
-	for _, tok := range strings.Fields(query) {
-		tok = strings.TrimPrefix(tok, "-")
-		if strings.HasPrefix(tok, "state:") {
-			return true
-		}
-		switch tok {
-		case "is:merged", "is:open", "is:closed":
+	if hasQualifier(query, "state") {
+		return true
+	}
+	for _, tok := range strings.Fields(strings.ToLower(query)) {
+		switch strings.TrimPrefix(tok, "-") {
+		case "is:merged", "is:open", "is:closed", "is:unmerged":
 			return true
 		}
 	}
@@ -232,14 +246,24 @@ func hasStateQualifier(query string) bool {
 }
 
 // BuildSearchQuery composes a GitHub search query for one list section:
-// gprt's fixed base qualifiers, then a state qualifier (skipped for
+// gprt's fixed base qualifiers (archived:false and sort:updated-desc are
+// skipped for a Custom section that sets its own archived: or sort:),
+// then a state qualifier (skipped for
 // "all", and skipped entirely for a Custom section whose own query already
 // restricts by state), then the section's own qualifier (custom, verbatim,
 // for a Custom section).
 func BuildSearchQuery(kind model.SectionKind, custom string, state string) string {
-	parts := []string{"type:pr archived:false sort:updated-desc"}
+	parts := []string{"type:pr"}
 
-	skipState := kind == model.SectionKindCustom && hasStateQualifier(custom)
+	isCustom := kind == model.SectionKindCustom
+	if !isCustom || !hasQualifier(custom, "archived") {
+		parts = append(parts, "archived:false")
+	}
+	if !isCustom || !hasQualifier(custom, "sort") {
+		parts = append(parts, "sort:updated-desc")
+	}
+
+	skipState := isCustom && hasStateQualifier(custom)
 	if !skipState {
 		if term := stateTerm(state); term != "" {
 			parts = append(parts, term)
