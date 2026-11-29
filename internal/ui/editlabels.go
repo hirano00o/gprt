@@ -22,7 +22,7 @@ func (a *App) openEditLabelsOverlay() {
 	}
 	a.overlay = "editlabels"
 	a.editLabelsWorking = copyBoolSet(a.editFormSelectedLabelIDs)
-	a.editLabelsView = tview.NewList().ShowSecondaryText(false)
+	a.editLabelsView = tview.NewList().ShowSecondaryText(false).SetUseStyleTags(false, false)
 	a.editLabelsView.SetBorder(true).SetTitle(" Labels (Space toggles, Enter confirms) ")
 	a.rebuildEditLabelsList()
 
