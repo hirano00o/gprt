@@ -1730,6 +1730,46 @@ func TestExpandGap_GenerationMismatchDiscardsLateResult(t *testing.T) {
 	}
 }
 
+// TestExpandGap_ResultForReplacedBlobIsDiscarded covers a page replaced by
+// newer network data (same files generation, new blob SHA) while the old
+// blob's head content was still being fetched: those lines belong to a
+// different file content and must not become the new entry's HeadLines.
+func TestExpandGap_ResultForReplacedBlobIsDiscarded(t *testing.T) {
+	t.Parallel()
+
+	gitHub := newFakeGitHub()
+	disp := newFakeDispatcher()
+	ref := filesTestRef()
+	s := newFilesTestStore(t, gitHub, disp, ref, "head1")
+
+	gitHub.setFilesFunc(func(context.Context, model.PRRef, int, string) (gh.FilesResult, error) {
+		return gh.FilesResult{Files: []model.ChangedFile{
+			changedFileWithSHA("sample.go", expandGapFixturePatch, "sha-abc"),
+		}}, nil
+	})
+	s.LoadFiles(false)
+	runUntilIdle(t, disp)
+
+	block := make(chan struct{})
+	gitHub.setFileContentFunc(func(context.Context, model.RepoRef, string) (gh.FileContentResult, error) {
+		<-block
+		return gh.FileContentResult{Lines: expandGapFixtureHeadLines()}, nil
+	})
+	if err := s.ExpandGap("sample.go", 2); err != nil {
+		t.Fatalf("ExpandGap() error = %v", err)
+	}
+
+	// Simulates replaceFilesPage landing newer content for the same path.
+	s.files[0].File.SHA = "sha-new"
+
+	close(block)
+	runUntilIdle(t, disp)
+
+	if got := s.files[0].HeadLines; len(got) != 0 {
+		t.Errorf("HeadLines = %v, want none: the fetched blob sha-abc is no longer this entry's content", got)
+	}
+}
+
 // TestExpandGap_FetchErrorEmitsEventError covers a failed head-content
 // fetch: it must be reported via EventError, and must leave the file's
 // hunks untouched (nothing to expand from).

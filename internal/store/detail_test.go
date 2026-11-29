@@ -277,6 +277,36 @@ func TestReloadPR_InvalidatesPRCache(t *testing.T) {
 	runUntilIdle(t, disp)
 }
 
+// TestReloadPR_ForcesRepositoryMetadataRefetch pins that "R" re-reads the
+// open pull request's repository metadata even while the in-memory copy is
+// still fresh, so merge methods, labels and viewer permission do not stay
+// up to an hour stale.
+func TestReloadPR_ForcesRepositoryMetadataRefetch(t *testing.T) {
+	t.Parallel()
+
+	gitHub := newFakeGitHub()
+	disp := newFakeDispatcher()
+	s := newDetailTestStore(t, gitHub, disp)
+
+	ref := testDetailRef(12)
+	gitHub.setDetailFunc(func(context.Context, model.PRRef, string) (gh.DetailResult, error) {
+		return gh.DetailResult{PR: model.PullRequest{ID: "PR_12", Ref: ref}}, nil
+	})
+	s.OpenPR(ref)
+	runUntilIdle(t, disp)
+
+	s.EnsureRepositoryMetadata(ref.Repo)
+	runUntilIdle(t, disp)
+	before := len(gitHub.repositoryCallsSnapshot())
+
+	s.ReloadPR()
+	runUntilIdle(t, disp)
+
+	if got := len(gitHub.repositoryCallsSnapshot()); got != before+1 {
+		t.Errorf("Repository() calls = %d, want %d (ReloadPR must force a refetch of fresh metadata)", got, before+1)
+	}
+}
+
 func TestReload_AlsoReloadsCurrentPR(t *testing.T) {
 	t.Parallel()
 

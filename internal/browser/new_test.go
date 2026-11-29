@@ -69,6 +69,35 @@ func TestNew_Run_NoOnExitCallOnSuccess(t *testing.T) {
 	}
 }
 
+// TestNew_Run_NoOnExitCallWhenChildHoldsPipeAfterSuccessfulExit covers a
+// launcher that exits 0 after forking a browser that keeps the stderr pipe
+// open: Wait then returns exec.ErrWaitDelay, which is not a launch failure.
+// It overwrites a package-level var, so it must not run in parallel.
+func TestNew_Run_NoOnExitCallWhenChildHoldsPipeAfterSuccessfulExit(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("relies on /bin/sh")
+	}
+
+	orig := launcherWaitDelay
+	launcherWaitDelay = 100 * time.Millisecond
+	t.Cleanup(func() { launcherWaitDelay = orig })
+
+	called := make(chan error, 1)
+	o := New("", func(err error) { called <- err })
+	o.Config = `/bin/sh -c "sleep 2 & exit 0"`
+
+	if err := o.Open("https://example.com"); err != nil {
+		t.Fatalf("Open() error = %v", err)
+	}
+
+	select {
+	case err := <-called:
+		t.Fatalf("OnExit(%v) was called after a zero exit, want it not to be called", err)
+	case <-time.After(600 * time.Millisecond):
+		// Expected: the wait delay (100ms) has long expired with no report.
+	}
+}
+
 func TestNew_Run_CapsCapturedStderr(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("relies on /bin/sh")

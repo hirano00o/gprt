@@ -163,6 +163,7 @@ func (s *Store) ReloadPR() {
 	s.emit(Event{Kind: EventPRChanged})
 	s.startDetailFetch(false)
 	s.startMentionableUsersFetch(s.current.Repo, true)
+	s.startRepositoryMetadataFetch(s.current.Repo, true)
 	// Reload files from the network only, but only if the Files tab has
 	// ever actually been opened for this pull request (filesStarted):
 	// without this guard, "R" on a pull request whose Files tab was never

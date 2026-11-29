@@ -385,8 +385,13 @@ func (s *Store) startList(showCache bool) {
 	}
 
 	for i, sec := range s.sections {
-		sec.cursor = ""
-		sec.hasNext = false
+		// cursor/hasNext are deliberately not reset here: they are tied to
+		// the section's query, and only a query change clears them (see
+		// rebuildSectionQueries). fetchSection below marks the section
+		// loading (so LoadMore refuses until page 1 lands), a successful
+		// page 1 overwrites both, and a failed one must leave the held
+		// items able to load more.
+		//
 		// If a previous generation's refresh-chain was still in
 		// progress (interrupted by this new generation before it
 		// finished restoring the section's depth), loadedPages only
