@@ -5,6 +5,7 @@
 package browser
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"net/url"
@@ -24,8 +25,9 @@ import (
 // GUI browsers, which fork-and-detach so the launcher command can return
 // immediately) could inherit the pipe and hold it open for as long as the
 // browser stays running, delaying OnExit until the user closes the browser
-// window — the opposite of "report the launch failure promptly".
-const launcherWaitDelay = 5 * time.Second
+// window — the opposite of "report the launch failure promptly". It is a
+// var only so tests can shorten it.
+var launcherWaitDelay = 5 * time.Second
 
 // Opener opens URLs in a browser. Its fields are exported so tests can
 // substitute fakes for Env, Run, and Fallback; production code should
@@ -111,7 +113,10 @@ func New(configBrowser string, onExit func(error)) *Opener {
 		// which would otherwise race with that unsynchronized read.
 		onExit := o.OnExit
 		go func() {
-			if err := cmd.Wait(); err != nil && onExit != nil {
+			// ErrWaitDelay means the launcher itself exited 0 but a child it
+			// forked (the browser) still holds the pipes: the page opened,
+			// so it is not a failure. A non-zero exit is an *exec.ExitError.
+			if err := cmd.Wait(); err != nil && !errors.Is(err, exec.ErrWaitDelay) && onExit != nil {
 				if s := strings.TrimSpace(stderr.String()); s != "" {
 					err = fmt.Errorf("%w: %s", err, s)
 				}

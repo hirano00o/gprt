@@ -914,6 +914,88 @@ func TestApplyFetchResult_RefreshChainStopsOnError(t *testing.T) {
 	}
 }
 
+// TestRefresh_FailedPageOneKeepsLoadMoreAvailable pins that a failed
+// page-1 refresh leaves the previously held items with their pagination
+// state, so "load more" keeps working until the next successful refresh.
+func TestRefresh_FailedPageOneKeepsLoadMoreAvailable(t *testing.T) {
+	t.Parallel()
+
+	cfg := config.Default()
+	gitHub := newFakeGitHub()
+	disp := newFakeDispatcher()
+	s := newTestStore(t, cfg, gitHub, disp)
+
+	gitHub.searchFunc = func(_ context.Context, _, cursor string) (gh.SearchResult, error) {
+		if cursor == "" {
+			return gh.SearchResult{Items: []model.PullRequest{pr("A", time.Now())}, HasNextPage: true, EndCursor: "cursor-2"}, nil
+		}
+		return gh.SearchResult{Items: []model.PullRequest{pr("B", time.Now())}, HasNextPage: true, EndCursor: "cursor-3"}, nil
+	}
+	s.LoadList(false)
+	runUntilIdle(t, disp)
+
+	var mu sync.Mutex
+	var cursors []string
+	gitHub.searchFunc = func(_ context.Context, _, cursor string) (gh.SearchResult, error) {
+		if cursor == "" {
+			return gh.SearchResult{}, errors.New("offline")
+		}
+		mu.Lock()
+		cursors = append(cursors, cursor)
+		mu.Unlock()
+		return gh.SearchResult{Items: []model.PullRequest{pr("B", time.Now())}, HasNextPage: false}, nil
+	}
+	s.Refresh()
+	runUntilIdle(t, disp)
+
+	s.LoadMore(0)
+	runUntilIdle(t, disp)
+
+	mu.Lock()
+	defer mu.Unlock()
+	want := []string{"cursor-2"}
+	if !reflect.DeepEqual(cursors, want) {
+		t.Errorf("non-first-page cursors = %v, want %v (LoadMore must resume from the pre-refresh cursor)", cursors, want)
+	}
+}
+
+// TestSetFilter_StateChangeFailedRefetchDropsOldQueryCursor pins that a
+// cursor is only meaningful for the query that produced it: after a state
+// change whose page-1 refetch fails, LoadMore must not send the old query's
+// cursor with the new query.
+func TestSetFilter_StateChangeFailedRefetchDropsOldQueryCursor(t *testing.T) {
+	t.Parallel()
+
+	cfg := config.Default()
+	gitHub := newFakeGitHub()
+	disp := newFakeDispatcher()
+	s := newTestStore(t, cfg, gitHub, disp)
+
+	gitHub.searchFunc = func(_ context.Context, _, cursor string) (gh.SearchResult, error) {
+		if cursor == "" {
+			return gh.SearchResult{Items: []model.PullRequest{pr("A", time.Now())}, HasNextPage: true, EndCursor: "cursor-2"}, nil
+		}
+		return gh.SearchResult{}, nil
+	}
+	s.LoadList(false)
+	runUntilIdle(t, disp)
+
+	gitHub.searchFunc = func(context.Context, string, string) (gh.SearchResult, error) {
+		return gh.SearchResult{}, errors.New("offline")
+	}
+	s.SetFilter("state:closed")
+	runUntilIdle(t, disp)
+
+	s.LoadMore(0)
+	runUntilIdle(t, disp)
+
+	for _, c := range gitHub.searchCalls() {
+		if c.cursor != "" {
+			t.Errorf("search sent cursor %q for query %q, want no request with the old query's cursor", c.cursor, c.query)
+		}
+	}
+}
+
 // TestLoadMore_AppendDedupesAgainstExistingItems covers the append-path
 // dedupe half of item 23: a page fetched via LoadMore that happens to
 // overlap with already-held items (for example after a refresh shifted

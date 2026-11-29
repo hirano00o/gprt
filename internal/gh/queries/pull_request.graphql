@@ -46,14 +46,14 @@ query PullRequestDetail(
           totalCount
         }
       }
-      labels(first: 20) {
+      labels(first: 100) {
         nodes {
           id
           name
           color
         }
       }
-      reviewRequests(first: 20) {
+      reviewRequests(first: 100) {
         nodes {
           asCodeOwner
           requestedReviewer {

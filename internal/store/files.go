@@ -347,7 +347,9 @@ func (s *Store) applyFileContentResult(
 	}
 
 	idx := s.fileIndex(path)
-	if idx == -1 {
+	// The blob is cached under its own SHA above either way; only applying
+	// it is skipped when a page replacement has since given path new content.
+	if idx == -1 || s.files[idx].File.SHA != sha {
 		return
 	}
 	s.files[idx].HeadLines = expandHeadLines(lines, s.deps.Config.TabWidth)

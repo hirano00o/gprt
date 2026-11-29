@@ -102,7 +102,7 @@ func classifyHTTPError(httpErr *api.HTTPError, orig error) error {
 	case httpErr.StatusCode == http.StatusUnauthorized:
 		return &Error{Kind: KindAuth, Message: httpErr.Message, Err: orig}
 	case httpErr.StatusCode == http.StatusForbidden:
-		if isRateLimited(httpErr.Headers) {
+		if isRateLimited(httpErr.Headers) || mentionsRateLimit(httpErr.Message) {
 			return &Error{
 				Kind:       KindRateLimited,
 				Message:    httpErr.Message,
@@ -111,6 +111,13 @@ func classifyHTTPError(httpErr *api.HTTPError, orig error) error {
 			}
 		}
 		return &Error{Kind: KindAuth, Message: httpErr.Message, Err: orig}
+	case httpErr.StatusCode == http.StatusTooManyRequests:
+		return &Error{
+			Kind:       KindRateLimited,
+			Message:    httpErr.Message,
+			RetryAfter: retryAfter(httpErr.Headers),
+			Err:        orig,
+		}
 	case httpErr.StatusCode == http.StatusNotFound:
 		return &Error{Kind: KindNotFound, Message: httpErr.Message, Err: orig}
 	case httpErr.StatusCode == http.StatusUnprocessableEntity:
@@ -128,6 +135,14 @@ func classifyHTTPError(httpErr *api.HTTPError, orig error) error {
 // secondary/abuse limiter asked for a delay (Retry-After present).
 func isRateLimited(h http.Header) bool {
 	return h.Get("X-RateLimit-Remaining") == "0" || h.Get("Retry-After") != ""
+}
+
+// mentionsRateLimit reports whether a 403 body message names a rate limit.
+// GitHub's secondary limiter can answer 403 with neither Retry-After nor
+// X-RateLimit-Remaining: 0, leaving the wording ("You have exceeded a
+// secondary rate limit", "API rate limit exceeded") as the only signal.
+func mentionsRateLimit(msg string) bool {
+	return strings.Contains(strings.ToLower(msg), "rate limit")
 }
 
 // retryAfter derives how long to wait before retrying from a 403 response's

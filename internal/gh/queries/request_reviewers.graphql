@@ -1,7 +1,7 @@
 mutation RequestReviewers($id: ID!, $userIds: [ID!], $teamIds: [ID!], $union: Boolean) {
   requestReviews(input: { pullRequestId: $id, userIds: $userIds, teamIds: $teamIds, union: $union }) {
     pullRequest {
-      reviewRequests(first: 20) {
+      reviewRequests(first: 100) {
         nodes {
           asCodeOwner
           requestedReviewer {

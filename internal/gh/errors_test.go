@@ -52,19 +52,28 @@ func TestClassify_NetworkErrors(t *testing.T) {
 	}
 }
 
+func messageOrDefault(m string) string {
+	if m == "" {
+		return "boom"
+	}
+	return m
+}
+
 func TestClassify_HTTPError(t *testing.T) {
 	tests := []struct {
 		name           string
 		status         int
+		message        string
 		headers        http.Header
 		wantKind       Kind
 		wantRetryAfter time.Duration
 	}{
-		{"401 is auth", http.StatusUnauthorized, nil, KindAuth, 0},
-		{"403 without rate limit headers is auth", http.StatusForbidden, http.Header{}, KindAuth, 0},
+		{"401 is auth", http.StatusUnauthorized, "", nil, KindAuth, 0},
+		{"403 without rate limit headers is auth", http.StatusForbidden, "", http.Header{}, KindAuth, 0},
 		{
 			"403 with zero remaining is rate limited",
 			http.StatusForbidden,
+			"",
 			http.Header{"X-Ratelimit-Remaining": []string{"0"}, "Retry-After": []string{"30"}},
 			KindRateLimited,
 			30 * time.Second,
@@ -72,19 +81,25 @@ func TestClassify_HTTPError(t *testing.T) {
 		{
 			"403 with retry-after but nonzero remaining is rate limited",
 			http.StatusForbidden,
+			"",
 			http.Header{"X-Ratelimit-Remaining": []string{"10"}, "Retry-After": []string{"5"}},
 			KindRateLimited,
 			5 * time.Second,
 		},
-		{"404 is not found", http.StatusNotFound, nil, KindNotFound, 0},
-		{"422 is validation", http.StatusUnprocessableEntity, nil, KindValidation, 0},
-		{"500 is server", http.StatusInternalServerError, nil, KindServer, 0},
-		{"503 is server", http.StatusServiceUnavailable, nil, KindServer, 0},
-		{"418 is unknown", http.StatusTeapot, nil, KindUnknown, 0},
+		{"404 is not found", http.StatusNotFound, "", nil, KindNotFound, 0},
+		{"422 is validation", http.StatusUnprocessableEntity, "", nil, KindValidation, 0},
+		{"500 is server", http.StatusInternalServerError, "", nil, KindServer, 0},
+		{"503 is server", http.StatusServiceUnavailable, "", nil, KindServer, 0},
+		{"418 is unknown", http.StatusTeapot, "", nil, KindUnknown, 0},
+		{"403 secondary rate limit message without headers is rate limited", http.StatusForbidden, "You have exceeded a secondary rate limit. Please wait.", http.Header{}, KindRateLimited, 0},
+		{"403 primary rate limit message is matched case-insensitively", http.StatusForbidden, "API Rate Limit exceeded for user", nil, KindRateLimited, 0},
+		{"403 other message stays auth", http.StatusForbidden, "Resource not accessible by integration", http.Header{}, KindAuth, 0},
+		{"429 is rate limited", http.StatusTooManyRequests, "", nil, KindRateLimited, 0},
+		{"429 carries retry-after", http.StatusTooManyRequests, "", http.Header{"Retry-After": []string{"60"}}, KindRateLimited, 60 * time.Second},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			httpErr := &api.HTTPError{StatusCode: tc.status, Headers: tc.headers, Message: "boom"}
+			httpErr := &api.HTTPError{StatusCode: tc.status, Headers: tc.headers, Message: messageOrDefault(tc.message)}
 			got := classify(httpErr)
 			var ghErr *Error
 			if !errors.As(got, &ghErr) {

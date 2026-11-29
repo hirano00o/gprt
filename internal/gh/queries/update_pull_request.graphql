@@ -12,7 +12,7 @@ mutation UpdatePullRequest(
       title
       body
       baseRefName
-      labels(first: 20) {
+      labels(first: 100) {
         nodes {
           id
           name

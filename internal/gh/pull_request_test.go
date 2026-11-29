@@ -615,3 +615,28 @@ func TestPullRequestQuery_NoEnterpriseTeamFragment(t *testing.T) {
 		t.Error("pull_request.graphql must not contain an inline fragment on EnterpriseTeam (breaks GHES)")
 	}
 }
+
+// TestEditableSetQueries_SelectGitHubsMaximumConnectionSize pins the
+// connections the edit form reads back as a whole set and sends on save
+// (updatePullRequest's labelIds and requestReviews with union: false both
+// replace the server-side set): a shorter selection would silently drop the
+// members beyond it.
+func TestEditableSetQueries_SelectGitHubsMaximumConnectionSize(t *testing.T) {
+	tests := []struct {
+		name  string
+		query string
+		field string
+	}{
+		{"pull_request labels", mustLoadQuery("pull_request.graphql"), "labels(first: 100)"},
+		{"pull_request reviewRequests", mustLoadQuery("pull_request.graphql"), "reviewRequests(first: 100)"},
+		{"request_reviewers reviewRequests", mustLoadQuery("request_reviewers.graphql"), "reviewRequests(first: 100)"},
+		{"update_pull_request labels", mustLoadQuery("update_pull_request.graphql"), "labels(first: 100)"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if !strings.Contains(tc.query, tc.field) {
+				t.Errorf("query does not contain %q", tc.field)
+			}
+		})
+	}
+}

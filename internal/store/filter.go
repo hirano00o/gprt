@@ -204,6 +204,15 @@ func isPrefixOfValidState(prefix string) bool {
 
 func (s *Store) rebuildSectionQueries() {
 	for _, sec := range s.sections {
-		sec.query = buildSectionQuery(sec, s.state)
+		query := buildSectionQuery(sec, s.state)
+		if query == sec.query {
+			continue
+		}
+		sec.query = query
+		// A cursor is only valid for the query that produced it: if the
+		// page-1 refetch for this query fails, the held items and cursor
+		// must not be continued under the new query.
+		sec.cursor = ""
+		sec.hasNext = false
 	}
 }
