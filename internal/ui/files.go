@@ -944,7 +944,7 @@ func clampInt(v, lo, hi int) int {
 // loading or loaded at all.
 func (a *App) filesStatusSummary() string {
 	st := a.deps.Store.FilesState()
-	loaded := len(a.deps.Store.Files())
+	loaded := a.deps.Store.FileCount()
 
 	var out string
 	switch {

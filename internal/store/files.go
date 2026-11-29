@@ -120,6 +120,12 @@ func (s *Store) Files() []FileEntry {
 	return append([]FileEntry(nil), s.files...)
 }
 
+// FileCount returns how many changed files are loaded so far, without
+// copying them like len(Files()) would.
+func (s *Store) FileCount() int {
+	return len(s.files)
+}
+
 // FilesState returns a snapshot of the current pull request's changed-files
 // fetch status.
 func (s *Store) FilesState() FilesState {
@@ -502,6 +508,7 @@ func (s *Store) resetFiles() {
 	s.filesCtx = nil
 	s.highlightJobs = nil
 	s.highlightWake = nil
+	s.highlightResults = nil
 
 	s.files = nil
 	s.filesPageLens = nil
@@ -815,7 +822,7 @@ func (s *Store) appendFilesPage(page int, entries []FileEntry) {
 // result are dropped from the global/per-id pending bookkeeping: those
 // jobs were queued for a FileEntry.id that no longer exists in s.files, so
 // a stale result that later arrives for one of them is discarded by
-// applyHighlightResult's own id lookup regardless, but without this the
+// applyHighlightResults' own id lookup regardless, but without this the
 // pending *count* they represent would otherwise never be decremented
 // (since the id it would have decremented under is now gone), permanently
 // overstating FilesState().Highlighting.
@@ -872,7 +879,7 @@ func (s *Store) discardCachedPage(page int) {
 // discardCachedPage (an entry discarded after its own confirmation
 // failed) so a job still queued or in flight for one of entries' ids
 // cannot leave FilesState().Highlighting permanently overstating
-// outstanding work once applyHighlightResult's own id lookup silently
+// outstanding work once applyHighlightResults' own id lookup silently
 // discards its eventual result.
 func (s *Store) dropPendingHighlights(entries []FileEntry) {
 	for _, e := range entries {
@@ -1006,12 +1013,15 @@ func (s *Store) startHighlightPool(ctx context.Context, gen int) {
 	wake := make(chan struct{}, 1)
 	out := make(chan highlightJob, filesHighlightQueueSize)
 
+	results := &highlightResults{}
+
 	s.highlightJobs = queue
 	s.highlightWake = wake
+	s.highlightResults = results
 
 	go highlightFeeder(ctx, queue, wake, out)
 	for range filesHighlightWorkers {
-		go s.highlightWorker(ctx, gen, out)
+		go s.highlightWorker(ctx, gen, out, results)
 	}
 }
 
@@ -1043,7 +1053,7 @@ func highlightFeeder(ctx context.Context, queue *highlightQueue, wake <-chan str
 // highlightWorker consumes jobs from queue until ctx is done or the queue
 // is closed (queue is never explicitly closed today; ctx cancellation is
 // how a generation's pool is stopped - see resetFiles).
-func (s *Store) highlightWorker(ctx context.Context, gen int, queue <-chan highlightJob) {
+func (s *Store) highlightWorker(ctx context.Context, gen int, queue <-chan highlightJob, results *highlightResults) {
 	for {
 		select {
 		case <-ctx.Done():
@@ -1052,25 +1062,84 @@ func (s *Store) highlightWorker(ctx context.Context, gen int, queue <-chan highl
 			if !ok {
 				return
 			}
-			s.processHighlightJob(ctx, gen, job)
+			s.processHighlightJob(ctx, gen, job, results)
 		}
 	}
 }
 
-// processHighlightJob tokenises one job and dispatches its result. A panic
-// from the highlighter is recovered here (not by the worker loop) so one
-// bad job does not take the rest of the pool down with it; the job's result
-// is then reported as "no highlighting" (nil tokens), which is exactly how
-// highlight.Lines itself represents "could not/should not highlight this".
-// A tokenising error is not otherwise actionable (see highlight.Lines' own
-// doc comment: most causes are routine, not failures) but is logged at
-// Debug rather than silently discarded, in case a persistent one turns out
-// to matter.
+// highlightResult is one finished hunk job, waiting in a highlightResults
+// buffer for the UI goroutine to apply it. gen is the files generation the
+// job was enqueued under.
+type highlightResult struct {
+	gen       int
+	fileID    int
+	hunkIndex int
+	tokens    [][]highlight.Token
+}
+
+// highlightResults is one pool's mutex-protected buffer of finished jobs,
+// shared by its workers (add) and the UI goroutine (take). scheduled is true
+// while a drain Dispatch is outstanding: workers that finish meanwhile only
+// append, so a UI goroutine that is busy sees one queued drain instead of
+// one Dispatch (and, in production, one full redraw) per hunk. The buffer is
+// created with its pool, so a cancelled pool's scheduled flag can never
+// suppress the next pool's drains.
+type highlightResults struct {
+	mu        sync.Mutex
+	pending   []highlightResult
+	scheduled bool
+}
+
+// add appends r and reports whether the caller must Dispatch a drain, i.e.
+// none was outstanding.
+func (b *highlightResults) add(r highlightResult) (schedule bool) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.pending = append(b.pending, r)
+	if b.scheduled {
+		return false
+	}
+	b.scheduled = true
+	return true
+}
+
+// take removes and returns every buffered result and clears scheduled, so
+// the next add dispatches a new drain.
+func (b *highlightResults) take() []highlightResult {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	out := b.pending
+	b.pending = nil
+	b.scheduled = false
+	return out
+}
+
+// buffered returns how many results await a drain.
+func (b *highlightResults) buffered() int {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return len(b.pending)
+}
+
+// processHighlightJob tokenises one job and hands its result to results. A
+// panic from the highlighter is recovered here (not by the worker loop) so
+// one bad job does not take the rest of the pool down with it; the job's
+// result is then reported as "no highlighting" (nil tokens), which is
+// exactly how highlight.Lines itself represents "could not/should not
+// highlight this". A tokenising error is not otherwise actionable (see
+// highlight.Lines' own doc comment: most causes are routine, not failures)
+// but is logged at Debug rather than silently discarded, in case a
+// persistent one turns out to matter.
 //
-// No result is dispatched at all once ctx is done: a cancelled pool (PR
+// Results are coalesced: only the worker whose result finds no drain
+// outstanding calls Dispatch (and so blocks in it, in production); the
+// others return at once to tokenise the next job. See applyHighlightResults
+// for the UI-goroutine side.
+//
+// Nothing is added or dispatched once ctx is done: a cancelled pool (PR
 // switch/close) must not keep queuing Dispatch callbacks for jobs it no
 // longer has a generation to apply them to.
-func (s *Store) processHighlightJob(ctx context.Context, gen int, job highlightJob) {
+func (s *Store) processHighlightJob(ctx context.Context, gen int, job highlightJob, results *highlightResults) {
 	var tokens [][]highlight.Token
 	defer func() {
 		if r := recover(); r != nil {
@@ -1080,17 +1149,53 @@ func (s *Store) processHighlightJob(ctx context.Context, gen int, job highlightJ
 		if ctx.Err() != nil {
 			return
 		}
-		s.deps.Dispatch(func() {
-			if gen != s.filesGen {
-				return
-			}
-			s.applyHighlightResult(job.fileID, job.hunkIndex, tokens)
-		})
+		res := highlightResult{gen: gen, fileID: job.fileID, hunkIndex: job.hunkIndex, tokens: tokens}
+		if results.add(res) {
+			s.deps.Dispatch(func() { s.applyHighlightResults(results) })
+		}
 	}()
 	var lineErr error
 	tokens, lineErr = s.highlighter.Lines(job.path, job.lines)
 	if lineErr != nil {
 		s.deps.Logger.Debug("highlight lines failed", "path", job.path, "err", lineErr)
+	}
+}
+
+// applyHighlightResults is the drain Dispatch runs on the UI goroutine: it
+// applies every buffered result whose generation is still current, then
+// emits EventFileHighlighted once per distinct file touched, in first-seen
+// order. A result whose fileID is no longer in s.files (its page was
+// replaced - see replaceFilesPage) is silently discarded: any pending count
+// it represented was already subtracted when it was invalidated, so no
+// bookkeeping is owed. Events come after all results are applied so a subscriber sees the
+// whole batch, and so one that mutates s.files cannot invalidate the id
+// lookup built here.
+func (s *Store) applyHighlightResults(results *highlightResults) {
+	batch := results.take()
+	if len(batch) == 0 {
+		return
+	}
+	indexByID := make(map[int]int, len(s.files))
+	for i := range s.files {
+		indexByID[s.files[i].id] = i
+	}
+	var paths []string
+	seen := make(map[int]bool)
+	for _, r := range batch {
+		if r.gen != s.filesGen {
+			continue
+		}
+		i, ok := indexByID[r.fileID]
+		if !ok || !s.applyHighlightResultAt(i, r.hunkIndex, r.tokens) {
+			continue
+		}
+		if !seen[r.fileID] {
+			seen[r.fileID] = true
+			paths = append(paths, s.files[i].File.Path)
+		}
+	}
+	for _, p := range paths {
+		s.emit(Event{Kind: EventFileHighlighted, Path: p})
 	}
 }
 
@@ -1140,39 +1245,28 @@ func (s *Store) enqueueHighlightJobs(gen int, entries []FileEntry) {
 	}
 }
 
-// applyHighlightResult applies one hunk's highlight result to the FileEntry
-// identified by fileID, and marks that file Highlighted once every one of
-// its hunks has a result applied. A fileID no longer present in s.files
-// (its page was replaced - see replaceFilesPage - or the pull request
-// switched/closed, though the generation check in processHighlightJob's
-// dispatch already covers that case) is silently discarded: any pending
-// count it represented was already subtracted at the point it was
-// invalidated, so no further bookkeeping is owed here.
-func (s *Store) applyHighlightResult(fileID, hunkIndex int, tokens [][]highlight.Token) {
-	for i := range s.files {
-		if s.files[i].id != fileID {
-			continue
-		}
-		if hunkIndex < 0 || hunkIndex >= len(s.files[i].Tokens) {
-			return
-		}
-		s.files[i].Tokens[hunkIndex] = tokens
-
-		s.filesHighlightPending--
-		if s.filesHighlightPending < 0 {
-			s.filesHighlightPending = 0
-		}
-		if remaining, ok := s.filesPendingByID[fileID]; ok {
-			remaining--
-			if remaining <= 0 {
-				delete(s.filesPendingByID, fileID)
-				s.files[i].Highlighted = true
-			} else {
-				s.filesPendingByID[fileID] = remaining
-			}
-		}
-
-		s.emit(Event{Kind: EventFileHighlighted, Path: s.files[i].File.Path})
-		return
+// applyHighlightResultAt stores tokens for hunkIndex of s.files[i], settles
+// the pending counters, and marks the file Highlighted once every one of its
+// hunks has a result applied. It reports false for an out-of-range hunk.
+func (s *Store) applyHighlightResultAt(i, hunkIndex int, tokens [][]highlight.Token) bool {
+	if hunkIndex < 0 || hunkIndex >= len(s.files[i].Tokens) {
+		return false
 	}
+	s.files[i].Tokens[hunkIndex] = tokens
+
+	s.filesHighlightPending--
+	if s.filesHighlightPending < 0 {
+		s.filesHighlightPending = 0
+	}
+	fileID := s.files[i].id
+	if remaining, ok := s.filesPendingByID[fileID]; ok {
+		remaining--
+		if remaining <= 0 {
+			delete(s.filesPendingByID, fileID)
+			s.files[i].Highlighted = true
+		} else {
+			s.filesPendingByID[fileID] = remaining
+		}
+	}
+	return true
 }

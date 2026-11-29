@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -37,6 +38,22 @@ type Store struct {
 	// now is overridden by tests for deterministic UpdatedAt ordering;
 	// New always sets it to time.Now.
 	now func() time.Time
+	// cache holds, per PR key, what the directory listing/decoding last
+	// yielded, so the status bar's per-render Count and the diff view's
+	// per-refresh List do not touch the disk. gprt is the only writer of
+	// the directory during a session, so Save and Delete keep it current
+	// and no file watching is needed. Guarded by mu.
+	cache map[string]*prCache
+}
+
+// prCache is one pull request's cached drafts. count is always valid; list
+// is valid only when listed is true (a Count-only fill never decodes
+// files). A list that hit a corrupt or unreadable file is never cached, so
+// List keeps reporting that error the way an uncached read does.
+type prCache struct {
+	count  int
+	listed bool
+	list   []Draft
 }
 
 // New builds a Store rooted at dir, creating it (mode 0700) if it does not
@@ -45,7 +62,7 @@ func New(dir string) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, fmt.Errorf("drafts: create dir: %w", err)
 	}
-	return &Store{dir: dir, now: time.Now}, nil
+	return &Store{dir: dir, now: time.Now, cache: make(map[string]*prCache)}, nil
 }
 
 // sanitisePR returns a filesystem-safe directory name for pr: every byte
@@ -98,13 +115,16 @@ func (s *Store) Save(k Key, text string) error {
 		return s.deleteLocked(k)
 	}
 
-	data, err := json.Marshal(fileFormat{Key: k, Text: text, UpdatedAt: s.now()})
+	d := Draft{Key: k, Text: text, UpdatedAt: s.now()}
+	data, err := json.Marshal(fileFormat(d))
 	if err != nil {
 		return fmt.Errorf("drafts: marshal: %w", err)
 	}
 	if err := writeAtomic(s.filePath(k), data); err != nil {
+		delete(s.cache, k.PR)
 		return fmt.Errorf("drafts: save %s: %w", k, err)
 	}
+	s.cacheUpsert(d)
 	return nil
 }
 
@@ -139,10 +159,69 @@ func (s *Store) Delete(k Key) error {
 
 func (s *Store) deleteLocked(k Key) error {
 	err := os.Remove(s.filePath(k))
-	if err == nil || errors.Is(err, os.ErrNotExist) {
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		delete(s.cache, k.PR)
+		return fmt.Errorf("drafts: delete %s: %w", k, err)
+	}
+	s.cacheRemove(k)
+	// Non-recursive on purpose: it fails harmlessly while any file is left
+	// in the directory, so only a now-empty per-PR directory goes away.
+	_ = os.Remove(s.prDir(k.PR))
+	return nil
+}
+
+// cacheUpsert reflects a saved draft in pr's cache entry. An entry that was
+// only counted is dropped instead, since it cannot say whether d is new.
+func (s *Store) cacheUpsert(d Draft) {
+	c, ok := s.cache[d.Key.PR]
+	if !ok {
+		return
+	}
+	if !c.listed {
+		delete(s.cache, d.Key.PR)
+		return
+	}
+	replaced := false
+	for i := range c.list {
+		if c.list[i].Key == d.Key {
+			c.list[i] = d
+			replaced = true
+			break
+		}
+	}
+	if !replaced {
+		c.list = append(c.list, d)
+	}
+	sortDrafts(c.list)
+	c.count = len(c.list)
+}
+
+// cacheRemove reflects a deleted draft in its pr's cache entry, dropping an
+// entry that was only counted for the same reason as cacheUpsert.
+func (s *Store) cacheRemove(k Key) {
+	c, ok := s.cache[k.PR]
+	if !ok {
+		return
+	}
+	if !c.listed {
+		delete(s.cache, k.PR)
+		return
+	}
+	c.list = slices.DeleteFunc(c.list, func(d Draft) bool { return d.Key == k })
+	c.count = len(c.list)
+}
+
+func sortDrafts(drafts []Draft) {
+	sort.Slice(drafts, func(i, j int) bool { return drafts[i].UpdatedAt.After(drafts[j].UpdatedAt) })
+}
+
+// copyDrafts returns a copy of drafts that callers may sort or modify
+// without touching the cache; nil for none, as List has always returned.
+func copyDrafts(drafts []Draft) []Draft {
+	if len(drafts) == 0 {
 		return nil
 	}
-	return fmt.Errorf("drafts: delete %s: %w", k, err)
+	return slices.Clone(drafts)
 }
 
 // List returns every draft for pr, sorted by UpdatedAt descending (most
@@ -155,8 +234,13 @@ func (s *Store) List(pr string) ([]Draft, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	if c, ok := s.cache[pr]; ok && c.listed {
+		return copyDrafts(c.list), nil
+	}
+
 	entries, err := os.ReadDir(s.prDir(pr))
 	if errors.Is(err, os.ErrNotExist) {
+		s.cache[pr] = &prCache{listed: true}
 		return nil, nil
 	}
 	if err != nil {
@@ -183,7 +267,11 @@ func (s *Store) List(pr string) ([]Draft, error) {
 		drafts = append(drafts, Draft(ff))
 	}
 
-	sort.Slice(drafts, func(i, j int) bool { return drafts[i].UpdatedAt.After(drafts[j].UpdatedAt) })
+	sortDrafts(drafts)
+	if len(errs) == 0 {
+		s.cache[pr] = &prCache{count: len(drafts), listed: true, list: drafts}
+		return copyDrafts(drafts), nil
+	}
 	return drafts, errors.Join(errs...)
 }
 
@@ -198,8 +286,13 @@ func (s *Store) Count(pr string) (int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	if c, ok := s.cache[pr]; ok {
+		return c.count, nil
+	}
+
 	entries, err := os.ReadDir(s.prDir(pr))
 	if errors.Is(err, os.ErrNotExist) {
+		s.cache[pr] = &prCache{}
 		return 0, nil
 	}
 	if err != nil {
@@ -212,5 +305,6 @@ func (s *Store) Count(pr string) (int, error) {
 			n++
 		}
 	}
+	s.cache[pr] = &prCache{count: n}
 	return n, nil
 }
