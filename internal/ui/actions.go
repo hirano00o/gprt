@@ -60,7 +60,7 @@ func (a *App) onRowChanged(row widget.ListRow) {
 		a.previewTimer.Stop()
 	}
 	id := row.ID
-	a.previewTimer = time.AfterFunc(previewDebounce, func() {
+	a.previewTimer = time.AfterFunc(a.previewDelay, func() {
 		a.app.QueueUpdateDraw(func() {
 			a.previewIfNotAlreadyOpen(id)
 		})

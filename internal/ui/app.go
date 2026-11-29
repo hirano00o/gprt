@@ -527,6 +527,10 @@ type App struct {
 	lastRenderedRef *model.PRRef
 
 	previewTimer *time.Timer
+	// previewDelay is how long onRowChanged waits before previewing the
+	// row under the cursor: previewDebounce, except in tests that must
+	// not have a pull request open behind their back.
+	previewDelay time.Duration
 	toastTimer   *time.Timer
 	// toastSeq increments on every showToast call; a scheduled clear only
 	// takes effect if it still matches, so a stale timer racing its own
@@ -562,12 +566,13 @@ func New(deps Deps) *App {
 		logger = slog.New(slog.DiscardHandler)
 	}
 	a := &App{
-		deps:       deps,
-		app:        tview.NewApplication(),
-		currentTab: "pr",
-		seq:        keys.NewSequencer(deps.Keymap),
-		cmdHistIdx: -1,
-		images:     newImageBackend(deps.Store, deps.Config.ImageProtocol, deps.Getenv, logger),
+		deps:         deps,
+		app:          tview.NewApplication(),
+		currentTab:   "pr",
+		seq:          keys.NewSequencer(deps.Keymap),
+		cmdHistIdx:   -1,
+		images:       newImageBackend(deps.Store, deps.Config.ImageProtocol, deps.Getenv, logger),
+		previewDelay: previewDebounce,
 	}
 	a.app.SetBeforeDrawFunc(func(screen tcell.Screen) bool {
 		a.images.beforeDraw(screen)

@@ -298,6 +298,9 @@ func newGhosttyAppWithKeys(t *testing.T, overrides map[string]string, opts testA
 	t.Helper()
 	t.Setenv("LC_ALL", "en_US.UTF-8") // tcell reads it before LC_CTYPE and LANG
 
+	// These tests drive the real app end to end, so the list previews the
+	// row under the cursor on its own, as it does for a user.
+	opts.autoPreview = true
 	app, fake := buildTestApp(t, overrides, opts)
 	if setup != nil {
 		setup(fake)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"strings"
 	"sync"
@@ -1567,6 +1568,12 @@ type testAppOpts struct {
 	getenv func(string) string
 	// tty, when set, is returned by the screen's Tty(), as on a real terminal.
 	tty tcell.Tty
+	// autoPreview keeps the real previewDebounce, so the row under the
+	// cursor opens on its own after the list loads. Off by default: that
+	// timer would otherwise race any test that expects no pull request
+	// open, or opens one some other way, whenever the test runs slower
+	// than previewDebounce.
+	autoPreview bool
 }
 
 // newTestAppWith is newTestApp with opts applied.
@@ -1668,6 +1675,9 @@ func buildTestApp(t *testing.T, overrides map[string]string, opts testAppOpts) (
 		Drafts:  draftStore,
 		Getenv:  getenv,
 	})
+	if !opts.autoPreview {
+		app.previewDelay = math.MaxInt64
+	}
 
 	return app, fake
 }
@@ -3291,7 +3301,7 @@ func TestAppReloadTriggersASecondPullRequestFetch(t *testing.T) {
 func TestAppRefreshListDoesNotReopenAnAlreadyOpenPR(t *testing.T) {
 	t.Parallel()
 
-	app, _, fake, _ := newTestApp(t, nil)
+	app, _, fake, _ := newTestAppWith(t, nil, testAppOpts{autoPreview: true})
 	ref := fixtureRef(1)
 	fake.SetPRResult(ref, gh.DetailResult{PR: fixtureDetailPR(ref)})
 
@@ -3332,7 +3342,7 @@ func TestAppRefreshListDoesNotReopenAnAlreadyOpenPR(t *testing.T) {
 func TestAppOpenPRDoesNotSelfSustainALoopWhileFetchIsSlow(t *testing.T) {
 	t.Parallel()
 
-	app, _, fake, _ := newTestApp(t, nil)
+	app, _, fake, _ := newTestAppWith(t, nil, testAppOpts{autoPreview: true})
 	ref := fixtureRef(1)
 	fake.SetPRResult(ref, gh.DetailResult{PR: fixtureDetailPR(ref)})
 
@@ -3376,8 +3386,7 @@ func TestAppSwitchingPRResetsDetailCursorToTop(t *testing.T) {
 		return pr != nil && pr.Ref == refA
 	})
 
-	act(app.app, func() { app.listView.MoveBy(1) })
-	sendSpecial(app.app, tcell.KeyEnter)
+	act(app.app, func() { app.deps.Store.OpenPR(refB) })
 	waitFor(t, app.app, func() bool {
 		pr := app.deps.Store.CurrentPR()
 		return pr != nil && pr.Ref == refB
