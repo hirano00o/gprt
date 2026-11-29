@@ -64,7 +64,7 @@ func (v *Vim) applyPendingOperator(motionKey rune) {
 	case 'e':
 		start, end = cursor, clusterEnd(text, wordEndPos(text, cursor, count))
 	case '$':
-		start, end = cursor, clusterEnd(text, dollarPos(text, cursor))
+		start, end = cursor, lineContentEnd(text, cursor)
 	default:
 		v.resetPending()
 		return
@@ -205,7 +205,7 @@ func (v *Vim) deleteChars(forward bool) {
 func (v *Vim) deleteToEndOfLine() {
 	text := v.text.Text()
 	cursor := v.text.Cursor()
-	end := clusterEnd(text, dollarPos(text, cursor))
+	end := lineContentEnd(text, cursor)
 	if end == cursor {
 		v.resetPending()
 		return
@@ -220,7 +220,7 @@ func (v *Vim) deleteToEndOfLine() {
 func (v *Vim) changeToEndOfLine() {
 	text := v.text.Text()
 	cursor := v.text.Cursor()
-	end := clusterEnd(text, dollarPos(text, cursor))
+	end := lineContentEnd(text, cursor)
 	v.register, v.registerLinewise = text[cursor:end], false
 	v.enterInsertSession()
 	v.replace(cursor, end, "")

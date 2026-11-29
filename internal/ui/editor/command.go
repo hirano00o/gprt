@@ -26,7 +26,8 @@ func (v *Vim) handleCommand(k keys.Key) Action {
 				v.mode = ModeNormal
 				return Action{Kind: ModeChanged}
 			}
-			v.cmdline = v.cmdline[:len(v.cmdline)-1]
+			cs := clusters(v.cmdline)
+			v.cmdline = v.cmdline[:cs[len(cs)-1].start]
 			return Action{Kind: Consumed}
 		}
 		return Action{Kind: Consumed}

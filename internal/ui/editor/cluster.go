@@ -106,3 +106,17 @@ func snapBoundary(s string, pos int) int {
 	}
 	return best
 }
+
+// snapBoundaryUp returns the byte offset in s of the cluster boundary at or
+// immediately after pos.
+func snapBoundaryUp(s string, pos int) int {
+	if pos <= 0 {
+		return 0
+	}
+	for _, c := range clusters(s) {
+		if c.end >= pos {
+			return c.end
+		}
+	}
+	return len(s)
+}

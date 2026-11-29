@@ -142,17 +142,22 @@ func diffSpan(before, after string) (start int, oldMid, newMid string) {
 		rawSuffix = maxSuffix
 	}
 
-	// Round each string's own cut point down to its own nearest
-	// boundary. Both candidate cut points fall strictly within the
-	// common-suffix region (identical bytes in before and after), so
-	// widening the reported middle by rounding down never drops an
-	// actual difference — it only occasionally keeps one extra,
-	// unchanged cluster inside oldMid/newMid.
-	beforeSuffix := len(before) - snapBoundary(before, len(before)-rawSuffix)
-	afterSuffix := len(after) - snapBoundary(after, len(after)-rawSuffix)
-	suffix := beforeSuffix
-	if afterSuffix < suffix {
-		suffix = afterSuffix
+	// Cuts round toward the end of each string: the raw suffix can begin
+	// inside a cluster whose encodings merely share trailing bytes (あ and
+	// も end in the same byte), and rounding down there would pull part of
+	// the real difference into the unchanged suffix. Rounding up only
+	// shrinks the suffix, so it never overlaps the prefix. Shrinking one
+	// string's suffix moves the other's cut, so repeat until both agree.
+	suffix := rawSuffix
+	for {
+		next := min(
+			len(before)-snapBoundaryUp(before, len(before)-suffix),
+			len(after)-snapBoundaryUp(after, len(after)-suffix),
+		)
+		if next == suffix {
+			break
+		}
+		suffix = next
 	}
 
 	return prefix, before[prefix : len(before)-suffix], after[prefix : len(after)-suffix]
