@@ -33,7 +33,7 @@ func (s *Store) Invalidate(k Key) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	delete(s.mem, path)
+	s.removeMemLocked(path)
 	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("cache: remove %s: %w", path, err)
 	}
@@ -60,7 +60,7 @@ func (s *Store) invalidateDir(dir string) error {
 
 	for path := range s.mem {
 		if path == dir || strings.HasPrefix(path, prefix) {
-			delete(s.mem, path)
+			s.removeMemLocked(path)
 		}
 	}
 

@@ -1,6 +1,7 @@
 package cache
 
 import (
+	"container/list"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -36,7 +37,16 @@ type Store struct {
 	dir string
 
 	mu  sync.Mutex
-	mem map[string]Entry // keyed by the entry's on-disk path
+	mem map[string]*list.Element // keyed by the entry's on-disk path; values are *memItem
+	lru *list.List               // front = most recently used
+	// memBytes is the sum of memItem.size over lru; memBudget caps it.
+	// Eviction only drops memory, never the disk file (see lru.go).
+	memBytes, memBudget int64
+
+	// diskBudget and maxAge bound the on-disk tree; see Prune. Fields
+	// rather than constants only so tests can shrink them.
+	diskBudget int64
+	maxAge     time.Duration
 }
 
 // New creates (if needed) dir with mode 0700 and returns a Store rooted at
@@ -45,11 +55,19 @@ func New(dir string) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, fmt.Errorf("cache: create dir %s: %w", dir, err)
 	}
-	return &Store{dir: dir, mem: make(map[string]Entry)}, nil
+	return &Store{
+		dir:        dir,
+		mem:        make(map[string]*list.Element),
+		lru:        list.New(),
+		memBudget:  defaultMemBudget,
+		diskBudget: defaultDiskBudget,
+		maxAge:     defaultMaxAge,
+	}, nil
 }
 
 // Get returns the cached entry for k. It checks memory first, then falls
-// back to disk, populating memory on a disk hit. The whole operation runs
+// back to disk, populating memory on a disk hit. Either way the entry
+// becomes the most recently used. The whole operation runs
 // under Store's single lock (see the Store doc comment), so it cannot
 // observe a partially completed invalidation.
 //
@@ -66,7 +84,7 @@ func (s *Store) Get(k Key) (Entry, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if e, ok := s.mem[path]; ok {
+	if e, ok := s.touchMemLocked(path); ok {
 		return e, true, nil
 	}
 
@@ -75,7 +93,14 @@ func (s *Store) Get(k Key) (Entry, bool, error) {
 		return Entry{}, false, err
 	}
 
-	s.mem[path] = e
+	// Refresh the mtime Prune uses as "last used". Only on a disk load,
+	// never a memory hit, so the hot path stays I/O-free; best effort
+	// because failing a hit over a timestamp would be worse than letting
+	// the entry age.
+	now := time.Now()
+	_ = os.Chtimes(path, now, now)
+
+	s.setMemLocked(path, e)
 	return e, true, nil
 }
 
@@ -108,7 +133,7 @@ func (s *Store) Put(k Key, e Entry) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	s.mem[path] = e
+	s.setMemLocked(path, e)
 	if err := writeAtomic(path, data); err != nil {
 		return fmt.Errorf("cache: write %s: %w", path, err)
 	}
