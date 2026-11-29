@@ -34,8 +34,11 @@ const (
 	// data: a page applied from cache or the network, a page replaced, or
 	// the files list reset (OpenPR/ClosePR).
 	EventFilesChanged
-	// EventFileHighlighted fires whenever one hunk's highlight result is
-	// applied to a file already in Files. Event.Path names the file.
+	// EventFileHighlighted fires after a batch of hunk highlight results is
+	// applied to files already in Files: once per distinct file in the
+	// batch, not once per hunk, so one event may stand for several hunks
+	// (and FilesState().Highlighting may have dropped by more than one).
+	// Event.Path names the file.
 	EventFileHighlighted
 	// EventFilesLoadingChanged fires whenever FilesState().Loading
 	// changes. It always accompanies EventLoadingChanged, matching

@@ -1,10 +1,12 @@
 package drafts
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -289,5 +291,156 @@ func TestStore_ConcurrentSaves(t *testing.T) {
 
 	if _, err := s.List(pr); err != nil {
 		t.Errorf("List() error = %v", err)
+	}
+}
+
+// removeDraftFilesBehindBack deletes pr's directory without going through
+// the Store, so a later read that still returns the old data can only have
+// come from memory.
+func removeDraftFilesBehindBack(t *testing.T, s *Store, pr string) {
+	t.Helper()
+	if err := os.RemoveAll(s.prDir(pr)); err != nil {
+		t.Fatalf("RemoveAll: %v", err)
+	}
+}
+
+func TestStore_ListAndCount_ServedFromCacheAfterFirstList(t *testing.T) {
+	s := newTestStore(t)
+	pr := "github.com/o/r#1"
+	if err := s.Save(Key{PR: pr, Kind: KindComment, Anchor: "a"}, "text"); err != nil {
+		t.Fatalf("Save() error = %v", err)
+	}
+	if list, err := s.List(pr); err != nil || len(list) != 1 {
+		t.Fatalf("first List() = (%v, %v), want 1 draft", list, err)
+	}
+
+	removeDraftFilesBehindBack(t, s, pr)
+
+	list, err := s.List(pr)
+	if err != nil || len(list) != 1 || list[0].Text != "text" {
+		t.Errorf("List() after disk removal = (%v, %v), want the cached draft", list, err)
+	}
+	if n, err := s.Count(pr); err != nil || n != 1 {
+		t.Errorf("Count() after disk removal = (%d, %v), want (1, nil) from cache", n, err)
+	}
+}
+
+func TestStore_Count_ServedFromCacheAfterFirstCount(t *testing.T) {
+	s := newTestStore(t)
+	pr := "github.com/o/r#1"
+	if err := s.Save(Key{PR: pr, Kind: KindComment, Anchor: "a"}, "text"); err != nil {
+		t.Fatalf("Save() error = %v", err)
+	}
+	if n, err := s.Count(pr); err != nil || n != 1 {
+		t.Fatalf("first Count() = (%d, %v), want (1, nil)", n, err)
+	}
+
+	removeDraftFilesBehindBack(t, s, pr)
+
+	if n, err := s.Count(pr); err != nil || n != 1 {
+		t.Errorf("Count() after disk removal = (%d, %v), want (1, nil) from cache", n, err)
+	}
+}
+
+func TestStore_Cache_FollowsSaveAndDelete(t *testing.T) {
+	s := newTestStore(t)
+	pr := "github.com/o/r#1"
+	a := Key{PR: pr, Kind: KindComment, Anchor: "a"}
+	b := Key{PR: pr, Kind: KindComment, Anchor: "b"}
+	tick := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
+	s.now = func() time.Time { tick = tick.Add(time.Hour); return tick }
+
+	// Prime the cache while the PR has no directory at all.
+	if list, err := s.List(pr); err != nil || len(list) != 0 {
+		t.Fatalf("List() = (%v, %v), want empty", list, err)
+	}
+	steps := []struct {
+		name      string
+		do        func() error
+		wantOrder []string
+	}{
+		{"save a", func() error { return s.Save(a, "1") }, []string{"a"}},
+		{"save b", func() error { return s.Save(b, "2") }, []string{"b", "a"}},
+		{"resave a moves it first", func() error { return s.Save(a, "3") }, []string{"a", "b"}},
+		{"delete a", func() error { return s.Delete(a) }, []string{"b"}},
+		{"empty text deletes b", func() error { return s.Save(b, "") }, nil},
+	}
+	for _, st := range steps {
+		if err := st.do(); err != nil {
+			t.Fatalf("%s: %v", st.name, err)
+		}
+		list, err := s.List(pr)
+		if err != nil {
+			t.Fatalf("%s: List() error = %v", st.name, err)
+		}
+		var got []string
+		for _, d := range list {
+			got = append(got, d.Key.Anchor)
+		}
+		if !slices.Equal(got, st.wantOrder) {
+			t.Errorf("%s: List() anchors = %v, want %v", st.name, got, st.wantOrder)
+		}
+		if n, err := s.Count(pr); err != nil || n != len(st.wantOrder) {
+			t.Errorf("%s: Count() = (%d, %v), want %d", st.name, n, err, len(st.wantOrder))
+		}
+	}
+}
+
+func TestStore_CountOnlyCache_FollowsSaveAndDelete(t *testing.T) {
+	s := newTestStore(t)
+	pr := "github.com/o/r#1"
+	a := Key{PR: pr, Kind: KindComment, Anchor: "a"}
+	if n, _ := s.Count(pr); n != 0 {
+		t.Fatalf("Count() = %d, want 0", n)
+	}
+	if err := s.Save(a, "x"); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := s.Count(pr); err != nil || n != 1 {
+		t.Errorf("Count() after Save = (%d, %v), want 1", n, err)
+	}
+	if err := s.Delete(a); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := s.Count(pr); err != nil || n != 0 {
+		t.Errorf("Count() after Delete = (%d, %v), want 0", n, err)
+	}
+}
+
+func TestStore_List_ReturnsCopyNotCache(t *testing.T) {
+	s := newTestStore(t)
+	pr := "github.com/o/r#1"
+	if err := s.Save(Key{PR: pr, Kind: KindComment, Anchor: "a"}, "text"); err != nil {
+		t.Fatal(err)
+	}
+	first, _ := s.List(pr)
+	first[0].Text = "mutated"
+	second, _ := s.List(pr)
+	if second[0].Text != "text" {
+		t.Errorf("List() text = %q after caller mutation, want %q", second[0].Text, "text")
+	}
+}
+
+func TestStore_Delete_RemovesEmptyPRDirButKeepsNonEmpty(t *testing.T) {
+	s := newTestStore(t)
+	pr := "github.com/o/r#1"
+	a := Key{PR: pr, Kind: KindComment, Anchor: "a"}
+	b := Key{PR: pr, Kind: KindComment, Anchor: "b"}
+	for _, k := range []Key{a, b} {
+		if err := s.Save(k, "x"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.Delete(a); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(s.prDir(pr)); err != nil {
+		t.Errorf("PR dir stat after deleting one of two drafts = %v, want it kept", err)
+	}
+	if err := s.Delete(b); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(s.prDir(pr)); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("PR dir stat after deleting the last draft = %v, want not-exist", err)
 	}
 }

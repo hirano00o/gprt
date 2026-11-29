@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -739,12 +740,12 @@ func TestReplaceFilesPage_DropsStalePendingCountForReplacedEntries(t *testing.T)
 	}
 }
 
-// TestApplyHighlightResult_DiscardsResultForReplacedFileID is the
+// TestApplyHighlightResults_DiscardsResultForReplacedFileID is the
 // regression test for review item 2's second half: a highlight result that
 // arrives for a FileEntry.id no longer present in s.files (because
 // replaceFilesPage already replaced it with a same-path, different-id
 // entry) must not be applied to the replacement.
-func TestApplyHighlightResult_DiscardsResultForReplacedFileID(t *testing.T) {
+func TestApplyHighlightResults_DiscardsResultForReplacedFileID(t *testing.T) {
 	t.Parallel()
 
 	gitHub := newFakeGitHub()
@@ -767,8 +768,14 @@ func TestApplyHighlightResult_DiscardsResultForReplacedFileID(t *testing.T) {
 	}
 
 	staleTokens := [][]highlight.Token{{{Text: "STALE", Type: 0}}}
-	s.applyHighlightResult(oldID, 0, staleTokens)
+	pendingBefore := s.filesHighlightPending
+	buf := &highlightResults{}
+	buf.add(highlightResult{gen: s.filesGen, fileID: oldID, hunkIndex: 0, tokens: staleTokens})
+	s.applyHighlightResults(buf)
 
+	if s.filesHighlightPending != pendingBefore {
+		t.Errorf("filesHighlightPending = %d, want unchanged %d", s.filesHighlightPending, pendingBefore)
+	}
 	if s.files[0].Tokens[0] != nil {
 		t.Errorf("Tokens[0] = %+v, want nil: a stale result for the replaced id must never reach the replacement entry", s.files[0].Tokens[0])
 	}
@@ -1963,4 +1970,176 @@ func TestExpandGap_StaleGenerationResultDoesNotClearNewGenerationsInFlightMark(t
 
 	close(block2)
 	runUntilIdle(t, disp)
+}
+
+// countingHighlighter is a lineHighlighter that counts Lines calls and
+// returns one non-nil token row per input line.
+type countingHighlighter struct{ calls *atomic.Int64 }
+
+func (c countingHighlighter) Lines(_ string, lines []string) ([][]highlight.Token, error) {
+	c.calls.Add(1)
+	out := make([][]highlight.Token, len(lines))
+	for i := range lines {
+		out[i] = []highlight.Token{{Text: lines[i]}}
+	}
+	return out, nil
+}
+
+// TestHighlightResults_BatchedIntoOneDispatchWhileUIBusy holds the fake
+// event loop while the pool finishes every job, so the only guaranteed bound
+// is exact: one Dispatch no matter how many hunks completed, and at most one
+// EventFileHighlighted per file.
+func TestHighlightResults_BatchedIntoOneDispatchWhileUIBusy(t *testing.T) {
+	t.Parallel()
+
+	const (
+		numFiles      = 5
+		hunksPerFile  = 40
+		totalHunks    = numFiles * hunksPerFile
+		hunkPatchText = "@@ -1 +1 @@\n-old\n+new\n"
+	)
+	patch := strings.Repeat(hunkPatchText, hunksPerFile)
+	patch = strings.TrimSuffix(patch, "\n")
+
+	gitHub := newFakeGitHub()
+	disp := newFakeDispatcher()
+	ref := filesTestRef()
+	s := newFilesTestStore(t, gitHub, disp, ref, "head1")
+	var calls atomic.Int64
+	s.highlighter = countingHighlighter{calls: &calls}
+
+	gitHub.setFilesFunc(func(context.Context, model.PRRef, int, string) (gh.FilesResult, error) {
+		files := make([]model.ChangedFile, numFiles)
+		for i := range files {
+			files[i] = changedFile(fmt.Sprintf("f%d.go", i), patch)
+		}
+		return gh.FilesResult{Files: files}, nil
+	})
+	highlighted := map[string]int{}
+	s.Subscribe(func(e Event) {
+		if e.Kind == EventFileHighlighted {
+			highlighted[e.Path]++
+		}
+	})
+
+	s.LoadFiles(false)
+	// Apply the fetched page(s) only; stop pumping before any highlight
+	// result is dispatched.
+	pumpUntil(t, disp, func() bool { return len(s.files) == numFiles })
+
+	deadline := time.After(10 * time.Second)
+	for s.highlightResults.buffered() < totalHunks {
+		select {
+		case <-deadline:
+			t.Fatalf("only %d of %d results buffered", s.highlightResults.buffered(), totalHunks)
+		case <-time.After(time.Millisecond):
+		}
+	}
+	if got := len(disp.ch); got != 1 {
+		t.Fatalf("queued dispatches while the UI was busy = %d, want exactly 1 (results coalesced)", got)
+	}
+
+	runUntilIdle(t, disp)
+
+	total := 0
+	for path, n := range highlighted {
+		total += n
+		if n != 1 {
+			t.Errorf("EventFileHighlighted for %s fired %d times, want 1", path, n)
+		}
+	}
+	if total != numFiles {
+		t.Errorf("EventFileHighlighted total = %d, want %d (one per file, not %d per hunk)", total, numFiles, totalHunks)
+	}
+	for _, f := range s.Files() {
+		if !f.Highlighted {
+			t.Errorf("%s: Highlighted = false, want true", f.File.Path)
+		}
+		if len(f.Tokens) != hunksPerFile {
+			t.Fatalf("%s: %d token entries, want %d", f.File.Path, len(f.Tokens), hunksPerFile)
+		}
+		for hi, tk := range f.Tokens {
+			if tk == nil {
+				t.Errorf("%s: Tokens[%d] = nil, want applied tokens", f.File.Path, hi)
+			}
+		}
+	}
+	if s.filesHighlightPending != 0 || len(s.filesPendingByID) != 0 {
+		t.Errorf("pending counters = %d / %v, want zero / empty", s.filesHighlightPending, s.filesPendingByID)
+	}
+	if got := calls.Load(); got != totalHunks {
+		t.Errorf("Lines calls = %d, want %d", got, totalHunks)
+	}
+}
+
+// pumpUntil runs dispatched functions on the calling goroutine until done
+// reports true, leaving later dispatches queued.
+func pumpUntil(t *testing.T, d *fakeDispatcher, done func() bool) {
+	t.Helper()
+	timeout := time.After(10 * time.Second)
+	for !done() {
+		select {
+		case f := <-d.ch:
+			f()
+		case <-timeout:
+			t.Fatal("pumpUntil: condition not reached")
+		}
+	}
+}
+
+// TestApplyHighlightResults_DropsStaleGenerationAndReopensScheduling covers
+// the pool-restart path: a drain still holds a result from a superseded
+// generation, which must not touch the new files, and the drain must clear
+// scheduled so the buffer accepts the next dispatch.
+func TestApplyHighlightResults_DropsStaleGenerationAndReopensScheduling(t *testing.T) {
+	t.Parallel()
+
+	s := newFilesTestStore(t, newFakeGitHub(), newFakeDispatcher(), filesTestRef(), "head1")
+	s.filesGen = 2
+	entries := parseFilesPage([]model.ChangedFile{changedFile("f.go", "@@ -1 +1 @@\n-x\n+y")}, 4)
+	s.assignFileEntryIDs(entries)
+	s.appendFilesPage(2, entries)
+	id := s.files[0].id
+
+	results := &highlightResults{}
+	if !results.add(highlightResult{gen: 1, fileID: id, hunkIndex: 0, tokens: [][]highlight.Token{{{Text: "STALE"}}}}) {
+		t.Fatal("first add should ask for a dispatch")
+	}
+	if results.add(highlightResult{gen: 1, fileID: id, hunkIndex: 0}) {
+		t.Fatal("add while a drain is outstanding must not ask for another dispatch")
+	}
+
+	events := 0
+	s.Subscribe(func(e Event) {
+		if e.Kind == EventFileHighlighted {
+			events++
+		}
+	})
+	s.applyHighlightResults(results)
+
+	if s.files[0].Tokens[0] != nil || events != 0 {
+		t.Errorf("stale result applied: tokens=%v events=%d", s.files[0].Tokens[0], events)
+	}
+	if !results.add(highlightResult{gen: 2, fileID: id}) {
+		t.Error("add after a drain should ask for a new dispatch")
+	}
+}
+
+func TestFileCount_MatchesLoadedFiles(t *testing.T) {
+	t.Parallel()
+
+	gitHub := newFakeGitHub()
+	disp := newFakeDispatcher()
+	s := newFilesTestStore(t, gitHub, disp, filesTestRef(), "head1")
+	if got := s.FileCount(); got != 0 {
+		t.Fatalf("FileCount() = %d before load, want 0", got)
+	}
+	gitHub.setFilesFunc(func(context.Context, model.PRRef, int, string) (gh.FilesResult, error) {
+		return gh.FilesResult{Files: []model.ChangedFile{changedFile("a.go", ""), changedFile("b.go", "")}}, nil
+	})
+	s.LoadFiles(false)
+	runUntilIdle(t, disp)
+	if got, want := s.FileCount(), len(s.Files()); got != want || got != 2 {
+		t.Errorf("FileCount() = %d, want %d (== 2)", got, want)
+	}
 }

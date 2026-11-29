@@ -91,11 +91,12 @@ func (a *App) subscribeStore() {
 			a.deps.Store.LoadOutdatedAnchors()
 		case store.EventFileHighlighted:
 			// FilesState().Highlighting (the status bar's "highlighting N"
-			// segment) decrements on every hunk highlight job's
-			// completion, for any file, not just the one currently open —
-			// re-render unconditionally, or it can freeze at whatever
-			// count happened to be current the last time some other event
-			// triggered a render.
+			// segment) drops as highlight results are applied, for any
+			// file, not just the one currently open — re-render
+			// unconditionally, or it can freeze at whatever count happened
+			// to be current the last time some other event triggered a
+			// render. The store emits once per file per applied batch, so
+			// this runs a handful of times per batch, not once per hunk.
 			a.renderStatusBar(a.spinnerFrame)
 			if ev.Path == a.currentFilePath {
 				a.refreshCurrentFile()

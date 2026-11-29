@@ -385,12 +385,16 @@ type Store struct {
 	// together.
 	highlightJobs *highlightQueue
 	highlightWake chan struct{}
+	// highlightResults is the current pool's buffer of finished jobs (see
+	// highlightResults). Only the pointer lives here, set and cleared on the
+	// UI goroutine; workers receive it as an argument, never via the Store.
+	highlightResults *highlightResults
 	// filesHighlightPending is the total count of hunk highlight jobs
 	// still enqueued (in highlightJobs, in flight to a worker, or being
 	// processed) across every file, surfaced as FilesState().Highlighting.
 	filesHighlightPending int
 	// filesPendingByID tracks, per FileEntry.id, how many of its hunks
-	// still have no highlight result applied yet, so applyHighlightResult
+	// still have no highlight result applied yet, so applyHighlightResults
 	// knows when a file's FileEntry.Highlighted should flip to true.
 	// Keyed by id rather than path so a page replacement (replaceFilesPage)
 	// can drop a superseded entry's own leftover count precisely, without
