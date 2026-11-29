@@ -72,3 +72,26 @@ func TestLoadConfigImplicitPathMissingKeepsDefaults(t *testing.T) {
 		t.Errorf("cfg.Icons = %q, want the default %q", cfg.Icons, "unicode")
 	}
 }
+
+func TestDebugFromEnv(t *testing.T) {
+	tests := []struct {
+		value string
+		want  bool
+	}{
+		{"", false},
+		{"0", false},
+		{"false", false},
+		{"1", true},
+		{"true", true},
+		{"TRUE", true},
+		{"yes", false}, // unparseable: ignored rather than failing startup
+	}
+	for _, tc := range tests {
+		t.Run(tc.value, func(t *testing.T) {
+			t.Setenv("GPRT_DEBUG", tc.value)
+			if got := debugFromEnv(); got != tc.want {
+				t.Errorf("debugFromEnv() with GPRT_DEBUG=%q = %v, want %v", tc.value, got, tc.want)
+			}
+		})
+	}
+}

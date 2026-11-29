@@ -2215,3 +2215,44 @@ func TestFilesTabOutdatedThreadStaysInBlockWhenCompareFails(t *testing.T) {
 		t.Errorf("diff after a failed compare = %q, want the thread still under Outdated threads", text)
 	}
 }
+
+// TestFilesTabStepFileIntoACollapsedDirectorySelectsThatFile guards
+// tview.TreeView's behaviour of resetting a current node hidden under a
+// collapsed ancestor to the first visible selectable node at the next draw:
+// ]f into a collapsed directory must leave the intended file open and
+// selected, not whichever visible node tview fell back to.
+func TestFilesTabStepFileIntoACollapsedDirectorySelectsThatFile(t *testing.T) {
+	t.Parallel()
+
+	app, _, screen, _ := openFilesTabForFixture(t)
+	waitFor(t, app.app, func() bool {
+		app.app.ForceDraw()
+		return containsSubstring(diffText(app, screen), "@@ -1,4 +1,5 @@")
+	})
+	sendKey(app.app, tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
+	sendRune(app.app, 'l')
+	waitFor(t, app.app, func() bool { return app.app.GetFocus() == app.diffView })
+
+	sendRune(app.app, '[')
+	sendRune(app.app, 'f')
+	waitFor(t, app.app, func() bool { return app.currentFilePath == "assets/image.png" })
+
+	act(app.app, func() { findTreeDirNodeByText(app.treeView.GetRoot(), "pkg").SetExpanded(false) })
+	sendRune(app.app, ']')
+	sendRune(app.app, 'f')
+	waitFor(t, app.app, func() bool {
+		app.app.ForceDraw()
+		return app.currentFilePath == "pkg/example.go" && containsSubstring(diffText(app, screen), "@@ -1,4 +1,5 @@")
+	})
+
+	got := query(app.app, func() string {
+		ref, _ := app.treeView.GetCurrentNode().GetReference().(treeFileRef)
+		return ref.path
+	})
+	if got != "pkg/example.go" {
+		t.Errorf("tree current node file = %q after ]f, want pkg/example.go", got)
+	}
+	if got := query(app.app, func() string { return app.currentFilePath }); got != "pkg/example.go" {
+		t.Errorf("currentFilePath = %q after the next draw, want pkg/example.go", got)
+	}
+}

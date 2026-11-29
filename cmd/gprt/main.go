@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	"github.com/hirano00o/gprt/internal/browser"
 	"github.com/hirano00o/gprt/internal/cache"
@@ -35,9 +36,17 @@ func main() {
 	}
 }
 
+// debugFromEnv reports whether GPRT_DEBUG holds a true boolean ("1", "true",
+// ...). Unset, "0", "false" and unparseable values are all false: debug
+// logging records HTTP bodies, so only an explicit opt-in may enable it.
+func debugFromEnv() bool {
+	on, err := strconv.ParseBool(os.Getenv("GPRT_DEBUG"))
+	return err == nil && on
+}
+
 func run() error {
 	configPath := flag.String("config", "", "path to config.yaml (default: gprt's config directory)")
-	debug := flag.Bool("debug", os.Getenv("GPRT_DEBUG") != "", "enable debug logging to <state dir>/gprt.log")
+	debug := flag.Bool("debug", debugFromEnv(), "enable debug logging to <state dir>/gprt.log")
 	showVersion := flag.Bool("version", false, "print version and exit")
 	flag.Parse()
 

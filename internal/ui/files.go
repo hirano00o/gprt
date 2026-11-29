@@ -653,6 +653,8 @@ func (a *App) rebuildFileTree() {
 		// touches at all.
 		a.treeView.SetCurrentNode(cursorDirNode)
 	case wantedNode != nil:
+		// Not selectTreeNode: a rebuild must keep a directory the user
+		// collapsed collapsed (TestFilesTabDirectoryCollapseSurvivesAForcePushReload).
 		a.treeView.SetCurrentNode(wantedNode)
 	case firstNode != nil:
 		// The wanted file (if any was ever chosen) is not among the
@@ -831,6 +833,18 @@ func (a *App) findTreeNodeByPath(path string) *tview.TreeNode {
 	return found
 }
 
+// selectTreeNode makes node the tree's current node, first expanding every
+// ancestor: tview resets a current node hidden under a collapsed directory
+// to the first visible selectable node at the next draw (firing "changed"
+// for it), which would select, and for a file open, the wrong entry.
+func (a *App) selectTreeNode(node *tview.TreeNode) {
+	path := a.treeView.GetPath(node)
+	for _, ancestor := range path[:max(len(path)-1, 0)] {
+		ancestor.SetExpanded(true)
+	}
+	a.treeView.SetCurrentNode(node)
+}
+
 // stepFile moves the currently open file by dir positions through
 // sortedFiles (]f/[f, diff.next_file/prev_file): a no-op with no files
 // loaded. The tree's own selection follows, so it never disagrees with
@@ -868,7 +882,7 @@ func (a *App) stepFile(dir int) {
 	path := entries[idx].File.Path
 	a.openFile(path)
 	if node := a.findTreeNodeByPath(path); node != nil {
-		a.treeView.SetCurrentNode(node)
+		a.selectTreeNode(node)
 	}
 }
 
@@ -910,7 +924,7 @@ func (a *App) stepThread(dir int) {
 		}
 		a.openFile(path)
 		if node := a.findTreeNodeByPath(path); node != nil {
-			a.treeView.SetCurrentNode(node)
+			a.selectTreeNode(node)
 		}
 		a.diffView.JumpToThreadEdge(dir)
 		return

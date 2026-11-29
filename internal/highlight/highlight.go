@@ -141,7 +141,9 @@ func tokenise(lexer chroma.Lexer, lines []string) ([][]Token, error) {
 	}
 
 	text := strings.Join(lines, "\n")
-	it, err := lexer.Tokenise(nil, text)
+	// EnsureLF is off (chroma's default is on) so "\r" survives: diff lines
+	// keep theirs, and callers overlay ranges on token text by byte offset.
+	it, err := lexer.Tokenise(&chroma.TokeniseOptions{State: "root"}, text)
 	if err != nil {
 		return nil, err
 	}

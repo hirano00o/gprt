@@ -635,3 +635,37 @@ func TestReviewCommentChoiceMenuAnsweredOnAnotherPROpensNothing(t *testing.T) {
 		t.Error("a composer is open for a comment of the previous pull request")
 	}
 }
+
+// TestPendingListOpeningDraftFocusesComposerAndRestoresPaneOnClose pins that
+// opening a draft from the pending list leaves the composer focused (the
+// list's own focus restore must not steal it back) and that closing the
+// composer returns focus to the pane the list was opened from, not to the
+// detached list.
+func TestPendingListOpeningDraftFocusesComposerAndRestoresPaneOnClose(t *testing.T) {
+	t.Parallel()
+
+	app, _, fake, _ := newTestApp(t, nil)
+	ref := fixtureRef(1)
+	openDetailForComposer(t, app, fake, fixtureDetailPR(ref))
+
+	key := drafts.Key{PR: ref.Key(), Kind: drafts.KindComment, Anchor: "issue"}
+	if err := app.deps.Drafts.Save(key, "unsent thought"); err != nil {
+		t.Fatalf("Drafts.Save: %v", err)
+	}
+	before := query(app.app, func() tview.Primitive { return app.app.GetFocus() })
+
+	sendRune(app.app, 'p')
+	waitFor(t, app.app, func() bool { return app.overlay == "pending" && len(app.pendingListEntries) == 1 })
+	sendSpecial(app.app, tcell.KeyEnter)
+	waitFor(t, app.app, func() bool { return composerOpen(app) && app.overlay == "" })
+
+	if got := query(app.app, func() bool { return app.composerEditor.HasFocus() }); !got {
+		t.Fatalf("composer editor not focused after opening a draft from the pending list")
+	}
+
+	act(app.app, func() { app.closeComposer(true) })
+	waitFor(t, app.app, func() bool { return !composerOpen(app) })
+	if got := query(app.app, func() tview.Primitive { return app.app.GetFocus() }); got != before {
+		t.Fatalf("focus after composer close = %T, want the pane focused before the list opened (%T)", got, before)
+	}
+}

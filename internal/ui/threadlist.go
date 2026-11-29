@@ -211,7 +211,7 @@ func (a *App) openThreadListEntry() {
 	a.closeThreadList()
 	a.openFilesTabAndFile(t.Path)
 	if node := a.findTreeNodeByPath(t.Path); node != nil {
-		a.treeView.SetCurrentNode(node)
+		a.selectTreeNode(node)
 	}
 	a.diffView.JumpToThread(t.ID)
 	a.app.SetFocus(a.diffView)
