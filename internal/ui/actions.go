@@ -17,6 +17,14 @@ func (a *App) refreshList() {
 	a.listView.SetRows(a.buildRows())
 }
 
+// refreshListFromStore is refreshList for a rebuild a Store event caused,
+// as opposed to one the user's own filter edit caused: see onRowChanged.
+func (a *App) refreshListFromStore() {
+	a.rebuildingFromStore = true
+	defer func() { a.rebuildingFromStore = false }()
+	a.refreshList()
+}
+
 // checkSectionWarnings toasts the first line of a section's warnings the
 // first time they appear (see warnedSections's doc comment for why "first
 // time" instead of every refresh). The section's header row shows a
@@ -53,9 +61,22 @@ const previewDebounce = 300 * time.Millisecond
 // guard, not showPreview's unconditional one: otherwise every such refresh
 // would restart the debounce and needlessly re-open (showing it as
 // "(cached)" again) a pull request that is already open and unchanged.
+//
+// A rebuild a Store event caused (rebuildingFromStore) schedules no preview
+// at all while a pull request is open: if the refresh dropped the open
+// pull request's row (it was merged, say), the cursor clamps to a
+// neighbour, and previewing that would swap the detail pane under the user
+// and, via closeEditFormIfWrongPR / closeMergeDialogIfWrongPR, destroy
+// their unsent edit form or merge dialog. Only the user's own cursor
+// movement or filter edit may change which pull request is open then.
 func (a *App) onRowChanged(row widget.ListRow) {
 	a.triggerLoadMoreIfNeeded(row.ID)
 
+	if a.rebuildingFromStore {
+		if _, open := a.deps.Store.CurrentRef(); open {
+			return
+		}
+	}
 	if a.previewTimer != nil {
 		a.previewTimer.Stop()
 	}

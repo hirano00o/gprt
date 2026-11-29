@@ -527,6 +527,9 @@ type App struct {
 	lastRenderedRef *model.PRRef
 
 	previewTimer *time.Timer
+	// rebuildingFromStore is true while a Store event's own list rebuild
+	// runs (refreshListFromStore); see onRowChanged for why it matters.
+	rebuildingFromStore bool
 	// previewDelay is how long onRowChanged waits before previewing the
 	// row under the cursor: previewDebounce, except in tests that must
 	// not have a pull request open behind their back.

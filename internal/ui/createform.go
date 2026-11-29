@@ -715,6 +715,12 @@ func (a *App) closeCreateForm() {
 	if a.createForm == nil {
 		return
 	}
+	// The form stays interactive while its creation runs, so its body
+	// composer can still be open here; it must close while the body slot
+	// it lives in still exists. Its draft is deleted below like the rest.
+	if a.composerTarget != nil && a.composerTarget.kind == composerKindNewPRBody {
+		a.closeComposer(false)
+	}
 	bodyDraftKey := a.createFormBodyDraftKey()
 	a.closeEditReviewersOverlay(false)
 
@@ -969,7 +975,7 @@ func (a *App) routeCreateFormKey(ev *tcell.EventKey, normalized []keys.Key) *tce
 		}
 		if isCtrlW(k) {
 			a.createFormCtrlWPending = true
-			continue
+			return nil
 		}
 		if isEscKey(k) {
 			if suggesting {

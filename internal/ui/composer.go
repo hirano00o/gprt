@@ -273,8 +273,11 @@ func (a *App) deleteCurrentComment() {
 		return
 	}
 	id := c.ID
+	ref, _ := a.deps.Store.CurrentRef()
 	a.showConfirm("Delete this comment?", "Delete", func() {
-		a.deps.Store.DeleteComment(id)
+		if a.stillOnPR(ref) {
+			a.deps.Store.DeleteComment(id)
+		}
 	})
 }
 

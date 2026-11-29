@@ -102,13 +102,24 @@ func prConfirmMessage(question string, pr *model.PullRequest) string {
 		question, pr.Ref.Repo.NameWithOwner(), pr.Ref.Number, tview.Escape(pr.Title), pr.Author.Login)
 }
 
+// stillOnPR reports whether ref is still the open pull request, toasting
+// why the caller must do nothing when it is not. A confirm dialog or menu
+// outlives a pull request switch, so its callback calls this with the ref
+// captured when it was opened before touching the Store.
+func (a *App) stillOnPR(ref model.PRRef) bool {
+	if cur, ok := a.deps.Store.CurrentRef(); ok && cur == ref {
+		return true
+	}
+	a.showToast("cannot proceed: a different pull request is now open", theme.Warning)
+	return false
+}
+
 // runSimpleMutation re-checks Store.CurrentRef() against ref, refuses with
 // a toast while a mutation is already in flight (matching sendComposer's
 // own guard), then calls enqueue and starts tracking its outcome via
 // pendingMutation/onSimpleMutationChanged.
 func (a *App) runSimpleMutation(ref model.PRRef, successVerb string, enqueue func() bool) {
-	if cur, ok := a.deps.Store.CurrentRef(); !ok || cur != ref {
-		a.showToast("cannot proceed: a different pull request is now open", theme.Warning)
+	if !a.stillOnPR(ref) {
 		return
 	}
 	if a.deps.Store.Mutating() {

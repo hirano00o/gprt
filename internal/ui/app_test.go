@@ -135,6 +135,7 @@ type fakeGitHub struct {
 	viewerRepositoriesBlock chan struct{}
 	createPullRequestCalls  []createPullRequestCall
 	createPullRequestErr    error
+	createPullRequestBlock  chan struct{}
 	createPullRequestResult model.PullRequest
 
 	compareResult gh.CompareResult
@@ -1431,12 +1432,28 @@ func (f *fakeGitHub) CreatePullRequestCalls() []createPullRequestCall {
 	return append([]createPullRequestCall(nil), f.createPullRequestCalls...)
 }
 
-func (f *fakeGitHub) CreatePullRequest(_ context.Context, in gh.CreatePullRequestInput) (model.PullRequest, error) {
+// SetCreatePullRequestBlock arms a gate CreatePullRequest waits on before
+// returning, so a test can act while the creation is still in flight.
+func (f *fakeGitHub) SetCreatePullRequestBlock(ch chan struct{}) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.createPullRequestBlock = ch
+}
+
+func (f *fakeGitHub) CreatePullRequest(ctx context.Context, in gh.CreatePullRequestInput) (model.PullRequest, error) {
 	f.mu.Lock()
 	f.createPullRequestCalls = append(f.createPullRequestCalls, createPullRequestCall{in: in})
 	err := f.createPullRequestErr
 	result := f.createPullRequestResult
+	block := f.createPullRequestBlock
 	f.mu.Unlock()
+	if block != nil {
+		select {
+		case <-block:
+		case <-ctx.Done():
+			return model.PullRequest{}, ctx.Err()
+		}
+	}
 	if err != nil {
 		return model.PullRequest{}, err
 	}
@@ -3324,6 +3341,54 @@ func TestAppRefreshListDoesNotReopenAnAlreadyOpenPR(t *testing.T) {
 	if app.deps.Store.DetailState().Stale {
 		t.Error("DetailState().Stale = true after a redundant refresh; the already-open PR must not be re-shown as (cached)")
 	}
+}
+
+// TestAppStoreRefreshDroppingOpenPRKeepsItOpen guards against a background
+// refresh that removes the open pull request's row (it was merged, say)
+// previewing whichever neighbouring row the cursor clamps to: that would
+// swap the detail pane under the user and destroy an open edit form's text.
+// A deliberate cursor move afterwards must still preview.
+func TestAppStoreRefreshDroppingOpenPRKeepsItOpen(t *testing.T) {
+	t.Parallel()
+
+	app, _, fake, _ := newTestAppWith(t, nil, testAppOpts{autoPreview: true})
+	refA := fixtureRef(1)
+	for _, ref := range []model.PRRef{refA, fixtureRef(2), fixtureRef(3)} {
+		fake.SetPRResult(ref, gh.DetailResult{PR: fixtureDetailPR(ref)})
+	}
+
+	sendSpecial(app.app, tcell.KeyEnter)
+	waitFor(t, app.app, func() bool {
+		ref, open := app.deps.Store.CurrentRef()
+		return open && ref == refA
+	})
+
+	directQuery := gh.BuildSearchQuery(model.SectionKindDirectReview, "", "open")
+	fake.SetResult(directQuery, gh.SearchResult{Items: []model.PullRequest{fixturePR(3, "Third PR")}})
+	act(app.app, func() { app.deps.Store.Refresh() })
+	waitFor(t, app.app, func() bool {
+		for _, st := range app.rowIndex {
+			if st.item.PR.Ref == refA {
+				return false
+			}
+		}
+		return true
+	})
+
+	time.Sleep(previewDebounce + 200*time.Millisecond)
+	got := query(app.app, func() model.PRRef {
+		ref, _ := app.deps.Store.CurrentRef()
+		return ref
+	})
+	if got != refA {
+		t.Fatalf("CurrentRef = %v after a refresh dropped the open PR's row, want %v kept open", got, refA)
+	}
+
+	act(app.app, func() { app.listView.MoveBy(1) })
+	waitFor(t, app.app, func() bool {
+		ref, _ := app.deps.Store.CurrentRef()
+		return ref == fixtureRef(2)
+	})
 }
 
 // TestAppOpenPRDoesNotSelfSustainALoopWhileFetchIsSlow reproduces the full
