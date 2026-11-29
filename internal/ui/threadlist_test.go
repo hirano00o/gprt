@@ -77,10 +77,13 @@ func TestThreadListEnterJumpsToThreadInFilesTab(t *testing.T) {
 	waitFor(t, app.app, func() bool { return app.currentFilePath == "pkg/example.go" })
 	waitFor(t, app.app, func() bool { return app.app.GetFocus() == app.diffView })
 
-	th := query(app.app, func() model.ReviewThread { th, _ := app.diffView.CursorThread(); return th })
-	if th.ID != "thread-resolved" {
-		t.Fatalf("cursor thread after Enter = %+v, want thread-resolved (entry 0, pkg/example.go:1)", th)
-	}
+	// The file's data may still be in flight: JumpToThread holds its target
+	// until the rows exist, so wait for the cursor to land rather than read
+	// it once.
+	waitFor(t, app.app, func() bool {
+		th, _ := app.diffView.CursorThread()
+		return th.ID == "thread-resolved"
+	})
 
 	node := query(app.app, func() *tview.TreeNode { return app.treeView.GetCurrentNode() })
 	if ref, ok := node.GetReference().(treeFileRef); !ok || ref.path != "pkg/example.go" {

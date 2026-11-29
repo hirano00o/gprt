@@ -157,7 +157,21 @@ func openFilesTabForFixtureWith(t *testing.T, overrides map[string]string, opts 
 		_, ok := app.deps.Store.FileByPath("pkg/example.go")
 		return ok
 	})
+	waitForAllFilesPages(t, app)
 	return app, fake, screen, ref
+}
+
+// waitForAllFilesPages waits until every page of the files fetch has landed.
+// A later page fires EventFilesChanged, which rebuilds the tree (adding
+// assets/image.png before pkg/example.go) and resets the diff search's
+// current match, so a test that reads or steps that state must not start
+// while pages are still arriving.
+func waitForAllFilesPages(t *testing.T, app *App) {
+	t.Helper()
+	waitFor(t, app.app, func() bool {
+		st := app.deps.Store.FilesState()
+		return !st.Loading && !st.HasNext && len(app.deps.Store.Files()) == len(fixtureFilesPages()[0].Files)+len(fixtureFilesPages()[1].Files)
+	})
 }
 
 // screenText flattens the runes drawn within (x, y, w, h) into one string,
@@ -1475,16 +1489,14 @@ func TestFilesTabEventFileHighlightedAppliesKeywordStyles(t *testing.T) {
 
 	app, _, screen, _ := openFilesTabForFixture(t)
 
-	waitFor(t, app.app, func() bool {
-		e, ok := app.deps.Store.FileByPath("pkg/example.go")
-		return ok && e.Highlighted
-	})
-
-	x, y, w, h := query4(app.app, func() (int, int, int, int) { return app.diffView.GetRect() })
+	// Store.Highlighted flips on a worker goroutine, before the UI goroutine
+	// has handled the matching EventFileHighlighted and re-set the diff with
+	// the tokens, so wait on what the pane draws rather than on the store.
 	keywordStyle := theme.TokenStyle(chroma.Keyword)
-	if !hasStyleInRect(screen, x, y, w, h, keywordStyle) {
-		t.Errorf("diff pane never drew a cell in chroma.Keyword's style after highlighting completed; text=%q", diffTextSync(app, screen))
-	}
+	waitFor(t, app.app, func() bool {
+		x, y, w, h := app.diffView.GetRect()
+		return hasStyleInRect(screen, x, y, w, h, keywordStyle)
+	})
 }
 
 // TestFilesTabStatusBarUpdatesWhenHighlightingFinishes guards against the
