@@ -21,7 +21,7 @@ func (v *Vim) handleNormal(k keys.Key) Action {
 		return Action{Kind: Consumed}
 	}
 	if d, ok := digitValue(k); ok && (d != 0 || v.count > 0) {
-		v.count = v.count*10 + d
+		v.appendCountDigit(d)
 		return Action{Kind: Consumed}
 	}
 	if v.pendingG {
@@ -258,7 +258,7 @@ func (v *Vim) startInsert(kind insertKind) {
 		v.text.SetCursor(lineFirstNonBlankPos(text, cursor))
 	case insertLineEnd:
 		v.enterInsertSession()
-		v.text.SetCursor(clusterEnd(text, dollarPos(text, cursor)))
+		v.text.SetCursor(lineContentEnd(text, cursor))
 	case insertOpenBelow:
 		_, lineEnd := lineBounds(text, cursor)
 		v.enterInsertSession()

@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
@@ -963,5 +964,132 @@ func TestOnTextChangedOutsideInsertModeIsANoOp(t *testing.T) {
 	act := v.OnTextChanged()
 	if act.Kind != Consumed {
 		t.Fatalf("action = %v, want Consumed outside insert mode", act.Kind)
+	}
+}
+
+func TestLineEndCommandsOnEmptyLineKeepTheNewline(t *testing.T) {
+	tests := []struct {
+		name     string
+		keys     string
+		wantText string
+		wantMode Mode
+	}{
+		{"A keeps the cursor on the blank line", "A", "a\n\nb", ModeInsert},
+		{"D leaves the text unchanged", "D", "a\n\nb", ModeNormal},
+		{"d$ leaves the text unchanged", "d$", "a\n\nb", ModeNormal},
+		{"C leaves the text unchanged and inserts", "C", "a\n\nb", ModeInsert},
+		{"c$ leaves the text unchanged and inserts", "c$", "a\n\nb", ModeInsert},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			ft := newFakeText(t, "a\n\nb", 2)
+			v := NewVim(ft)
+			press(v, tc.keys)
+			if ft.Text() != tc.wantText {
+				t.Errorf("text = %q, want %q", ft.Text(), tc.wantText)
+			}
+			if v.Mode() != tc.wantMode {
+				t.Errorf("mode = %v, want %v", v.Mode(), tc.wantMode)
+			}
+			if ft.Cursor() != 2 {
+				t.Errorf("cursor = %d, want 2", ft.Cursor())
+			}
+		})
+	}
+}
+
+func TestDiffSpan(t *testing.T) {
+	tests := []struct {
+		name          string
+		before, after string
+		wantStart     int
+		wantOld       string
+		wantNew       string
+	}{
+		{"identical", "abc", "abc", 3, "", ""},
+		{"ascii substitution", "axc", "ayc", 1, "x", "y"},
+		{"ascii insertion", "ac", "abc", 1, "", "b"},
+		{"ascii deletion", "abc", "ac", 1, "b", ""},
+		{"kana sharing a trailing byte", "あ", "も", 0, "あ", "も"},
+		{"kana sharing a trailing byte in context", "xあy", "xもy", 1, "あ", "も"},
+		{"kana to ascii", "xあy", "xzy", 1, "あ", "z"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			start, oldMid, newMid := diffSpan(tc.before, tc.after)
+			if start != tc.wantStart || oldMid != tc.wantOld || newMid != tc.wantNew {
+				t.Errorf("diffSpan(%q, %q) = (%d, %q, %q), want (%d, %q, %q)",
+					tc.before, tc.after, start, oldMid, newMid, tc.wantStart, tc.wantOld, tc.wantNew)
+			}
+		})
+	}
+}
+
+func TestSetTextFromOutsideKeepsReplacementWithSharedTrailingByte(t *testing.T) {
+	ft := newFakeText(t, "あ", 0)
+	v := NewVim(ft)
+	v.SetTextFromOutside("も")
+	if got, want := ft.Text(), "も"; got != want {
+		t.Fatalf("text = %q, want %q", got, want)
+	}
+	v.Handle(runeKey('u'))
+	if got, want := ft.Text(), "あ"; got != want {
+		t.Fatalf("text after u = %q, want %q", got, want)
+	}
+}
+
+func TestHugeCountsAreClamped(t *testing.T) {
+	huge := "99999999999999999999"
+	tests := []struct {
+		name     string
+		text     string
+		keys     string
+		wantText string
+		wantCur  int
+	}{
+		{"w runs to the end of the buffer", "a b c", huge + "w", "a b c", 5},
+		{"p does not panic on overflow", "ab", "yl" + huge + "p", "a" + strings.Repeat("a", maxCount) + "b", -1},
+		{"count before operator multiplies within the cap", "a b c", huge + "d" + huge + "w", "", -1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			ft := newFakeText(t, tc.text, 0)
+			v := NewVim(ft)
+			press(v, tc.keys)
+			if ft.Text() != tc.wantText {
+				t.Errorf("text length = %d, want %d", len(ft.Text()), len(tc.wantText))
+			}
+			if tc.wantCur >= 0 && ft.Cursor() != tc.wantCur {
+				t.Errorf("cursor = %d, want %d", ft.Cursor(), tc.wantCur)
+			}
+		})
+	}
+}
+
+func TestHugeCountInVisualModeIsClamped(t *testing.T) {
+	ft := newFakeText(t, "a b c", 0)
+	v := NewVim(ft)
+	press(v, "v99999999999999999999w")
+	if v.visualCursor != 5 {
+		t.Errorf("visualCursor = %d, want 5", v.visualCursor)
+	}
+}
+
+func TestCommandLineBackspaceRemovesWholeCluster(t *testing.T) {
+	ft := newFakeText(t, "abc", 0)
+	v := NewVim(ft)
+	v.Handle(runeKey(':'))
+	v.Handle(runeKey('あ'))
+	bs := keys.Key{Kind: keys.KindSpecial, Special: tcell.KeyBackspace}
+	v.Handle(bs)
+	if got := v.CommandLine(); got != "" {
+		t.Fatalf("CommandLine() = %q, want empty", got)
+	}
+	if v.Mode() != ModeCommand {
+		t.Fatalf("mode after first Backspace = %v, want ModeCommand", v.Mode())
+	}
+	v.Handle(bs)
+	if v.Mode() != ModeNormal {
+		t.Fatalf("mode after second Backspace = %v, want ModeNormal", v.Mode())
 	}
 }

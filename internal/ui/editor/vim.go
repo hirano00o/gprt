@@ -275,6 +275,17 @@ func (v *Vim) resetPending() {
 	v.pendingG = false
 }
 
+// maxCount caps every count. Counts drive loops (and strings.Repeat for
+// paste), so an unbounded typed count would freeze the UI goroutine or
+// overflow; no comment buffer needs more repetitions than this.
+const maxCount = 99999
+
+// appendCountDigit extends the count being typed by one digit, saturating
+// at maxCount.
+func (v *Vim) appendCountDigit(d int) {
+	v.count = min(v.count*10+d, maxCount)
+}
+
 // effectiveCount combines a count typed before an operator with one typed
 // between the operator and its motion (vim's compound counts, e.g. "2d3w"
 // deletes 6 words): each defaults to 1 when not typed, and the two
@@ -296,5 +307,5 @@ func (v *Vim) effectiveCount() int {
 	if m == 0 {
 		m = 1
 	}
-	return op * m
+	return min(op*m, maxCount)
 }

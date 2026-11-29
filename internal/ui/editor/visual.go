@@ -72,7 +72,7 @@ func (v *Vim) handleVisual(k keys.Key) Action {
 		return Action{Kind: Consumed}
 	}
 	if d, ok := digitValue(k); ok && (d != 0 || v.count > 0) {
-		v.count = v.count*10 + d
+		v.appendCountDigit(d)
 		return Action{Kind: Consumed}
 	}
 	if v.pendingG {

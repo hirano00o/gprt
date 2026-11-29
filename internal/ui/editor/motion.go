@@ -204,6 +204,18 @@ func clusterEnd(text string, pos int) int {
 	return pos
 }
 
+// lineContentEnd is the exclusive end of the cursor line's content, the
+// range end for "$", "A", "D" and "C". It is not clusterEnd(dollarPos(...))
+// because dollarPos returns the line start on an empty line, and clusterEnd
+// would then swallow that line's newline.
+func lineContentEnd(text string, pos int) int {
+	start, end := lineBounds(text, pos)
+	if start == end {
+		return end
+	}
+	return clusterEnd(text, dollarPos(text, pos))
+}
+
 // gotoLine is "gg"/"G"'s target: the first non-blank character of line
 // lineNum (1-based, clamped to the buffer's actual line range).
 func gotoLine(text string, lineNum int) int {
