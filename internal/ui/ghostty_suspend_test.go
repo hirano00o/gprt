@@ -72,6 +72,9 @@ func TestGhosttySuspendRestoresTheScreen(t *testing.T) {
 		t.Error("the editor's output never reached the terminal's screen")
 	}
 
+	// In the app ":e" runs inside a key handler, after which tview always
+	// draws; query runs on a queued update, which does not, so draw here.
+	g.app.app.Draw()
 	g.Eventually(t, func(s string) bool {
 		return !strings.Contains(s, "EDITOR OUTPUT") && body(s) == before
 	})
