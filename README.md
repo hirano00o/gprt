@@ -195,6 +195,8 @@ pkg_config_env="$(./scripts/build-libghostty-vt.sh)" && export "$pkg_config_env"
 go test -race -tags ghostty ./internal/ui -run Ghostty
 ```
 
+After changing `go.mod` or `go.sum`, run `./scripts/update-vendor-hash.sh` (needs Nix) to refresh `vendorHash` in `flake.nix`. Dependabot pull requests get this commit automatically.
+
 The architecture is described in [docs/DESIGN.md](docs/DESIGN.md), the feature list with its status in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md), and every key with its action ID in [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
 
 ## License
