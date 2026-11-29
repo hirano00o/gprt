@@ -57,6 +57,8 @@ func reopenablePR(ref model.PRRef) model.PullRequest {
 }
 
 func TestPRConfirmMessage(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		pr   model.PullRequest
@@ -84,6 +86,8 @@ func TestPRConfirmMessage(t *testing.T) {
 }
 
 func TestCmdCloseConfirmsThenCallsStoreClose(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, screen := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, closablePR(ref))
@@ -104,6 +108,8 @@ func TestCmdCloseConfirmsThenCallsStoreClose(t *testing.T) {
 }
 
 func TestCmdCloseRefusedWhenViewerCanCloseIsFalse(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := closablePR(ref)
@@ -122,6 +128,8 @@ func TestCmdCloseRefusedWhenViewerCanCloseIsFalse(t *testing.T) {
 }
 
 func TestCmdCloseRefusedWhenAlreadyMerged(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := closablePR(ref)
@@ -137,6 +145,8 @@ func TestCmdCloseRefusedWhenAlreadyMerged(t *testing.T) {
 }
 
 func TestCmdCloseRefusedWithNoPullRequestOpen(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendCommand(app, "close")
@@ -145,6 +155,8 @@ func TestCmdCloseRefusedWithNoPullRequestOpen(t *testing.T) {
 }
 
 func TestCmdReopenConfirmsThenCallsStoreReopen(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, screen := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, reopenablePR(ref))
@@ -162,6 +174,8 @@ func TestCmdReopenConfirmsThenCallsStoreReopen(t *testing.T) {
 }
 
 func TestCmdReopenRefusedWhenAlreadyOpen(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := reopenablePR(ref)
@@ -180,6 +194,8 @@ func TestCmdReopenRefusedWhenAlreadyOpen(t *testing.T) {
 // GitHub call returning an error) reporting through
 // Store.MutationError()'s own message, not a generic failure.
 func TestCmdCloseFailureToastsError(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, closablePR(ref))
@@ -198,6 +214,8 @@ func TestCmdCloseFailureToastsError(t *testing.T) {
 // a pull request switch while the confirm dialog is still open must not
 // let confirming it close the now-current, unrelated pull request.
 func TestCmdCloseRefusesWhenTargetPRChangedBeforeConfirm(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref1 := fixtureRef(1)
 	openDetailForComposer(t, app, fake, closablePR(ref1))
@@ -232,6 +250,8 @@ func readyablePR(ref model.PRRef) model.PullRequest {
 }
 
 func TestCmdReadyConfirmsThenMarksReadyForReview(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, screen := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, readyablePR(ref))
@@ -255,6 +275,8 @@ func TestCmdReadyConfirmsThenMarksReadyForReview(t *testing.T) {
 }
 
 func TestCmdReadyRefused(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		modify func(pr *model.PullRequest)
@@ -286,6 +308,8 @@ func TestCmdReadyRefused(t *testing.T) {
 }
 
 func TestCmdReadyRefusedWithNoPullRequestOpen(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendCommand(app, "ready")
@@ -294,6 +318,8 @@ func TestCmdReadyRefusedWithNoPullRequestOpen(t *testing.T) {
 }
 
 func TestCmdReadyFailureToastsError(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, readyablePR(ref))
@@ -310,6 +336,8 @@ func TestCmdReadyFailureToastsError(t *testing.T) {
 // ":close" test of the same shape: confirming after another pull request
 // became current must not take that unrelated one out of draft.
 func TestCmdReadyRefusesWhenTargetPRChangedBeforeConfirm(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref1 := fixtureRef(1)
 	openDetailForComposer(t, app, fake, readyablePR(ref1))

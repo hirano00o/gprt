@@ -21,6 +21,8 @@ import (
 // cancellation does (go-gh's underlying http.Client{Timeout} produces
 // exactly such an error).
 func TestApplyFetchResult_DeadlineExceededWithoutCancellationIsAnError(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -50,6 +52,8 @@ func TestApplyFetchResult_DeadlineExceededWithoutCancellationIsAnError(t *testin
 
 // Item 21 (viewer side): same distinction for fetchViewer/applyViewerResult.
 func TestApplyViewerResult_DeadlineExceededWithoutCancellationIsAnError(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -79,6 +83,8 @@ func TestApplyViewerResult_DeadlineExceededWithoutCancellationIsAnError(t *testi
 // one does not cancel (and thus falsely error-report) the still-useful
 // viewer retry.
 func TestStartList_ViewerRetryUsesBaseContextNotListContext(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -121,6 +127,8 @@ func TestStartList_ViewerRetryUsesBaseContextNotListContext(t *testing.T) {
 // notify subscribers, so the UI drops the wrong account's rows
 // immediately rather than only on the next unrelated event.
 func TestDiscardAllSectionItems_EmitsListChanged(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	s := newTestStore(t, cfg, newFakeGitHub(), newFakeDispatcher())
 	s.sections[0].items = []model.PullRequest{pr("SOMETHING", time.Now())}
@@ -146,6 +154,8 @@ func TestDiscardAllSectionItems_EmitsListChanged(t *testing.T) {
 // sticky "ever happened" flag: once a subsequent fetch succeeds, it must
 // clear.
 func TestLastError_ClearedOnSubsequentSuccess(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -191,6 +201,8 @@ func newIncrementingClock() func() time.Time {
 // Item 28: LoadMore (a page-N fetch) must never update LastRefresh, which
 // tracks only full, all-sections-succeeded page-1 generations.
 func TestLastRefresh_NotUpdatedByLoadMore(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -228,6 +240,8 @@ func TestLastRefresh_NotUpdatedByLoadMore(t *testing.T) {
 // Item 28: LastRefresh must wait for every section's page-1 fetch to
 // complete before updating, not just the first one to finish.
 func TestLastRefresh_WaitsForEverySectionPageOne(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -260,6 +274,8 @@ func TestLastRefresh_WaitsForEverySectionPageOne(t *testing.T) {
 // Item 28: a generation where any section's page-1 fetch fails must not
 // update LastRefresh, even though every other section succeeded.
 func TestLastRefresh_NotUpdatedWhenAnySectionErrors(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -285,6 +301,8 @@ func TestLastRefresh_NotUpdatedWhenAnySectionErrors(t *testing.T) {
 // gh.SearchResult, and a persistent warning is logged only once even
 // though it recurs on every fetch.
 func TestSectionStates_ExposesWarningsLoggedOnce(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -332,6 +350,8 @@ func TestSectionStates_ExposesWarningsLoggedOnce(t *testing.T) {
 // (the user is presumably still typing) is silent -- no EventError, just
 // the usual ListChanged/Rows update -- and does not change the state.
 func TestSetFilter_IncompleteStatePrefixIsSilent(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -369,6 +389,8 @@ func TestSetFilter_IncompleteStatePrefixIsSilent(t *testing.T) {
 // EventError, but only once while it persists unchanged; a different
 // invalid value gets its own error.
 func TestSetFilter_InvalidStateEmitsErrorOncePerDistinctValue(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()

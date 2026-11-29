@@ -11,6 +11,8 @@ import (
 )
 
 func TestStore_SearchBranches_AppliesResultAndCallsFn(t *testing.T) {
+	t.Parallel()
+
 	fake := newFakeGitHub()
 	want := []model.Branch{{Name: "main", HeadOID: "abc"}}
 	fake.setBranchesFunc(func(context.Context, model.RepoRef, string, int) ([]model.Branch, model.RateLimit, error) {
@@ -45,6 +47,8 @@ func TestStore_SearchBranches_AppliesResultAndCallsFn(t *testing.T) {
 }
 
 func TestStore_SearchBranches_StaleAnswerDropped(t *testing.T) {
+	t.Parallel()
+
 	fake := newFakeGitHub()
 	started := make(chan struct{})
 	release := make(chan struct{})
@@ -88,6 +92,8 @@ func TestStore_SearchBranches_StaleAnswerDropped(t *testing.T) {
 }
 
 func TestStore_SearchBranches_Error(t *testing.T) {
+	t.Parallel()
+
 	fake := newFakeGitHub()
 	wantErr := errors.New("boom")
 	fake.setBranchesFunc(func(context.Context, model.RepoRef, string, int) ([]model.Branch, model.RateLimit, error) {
@@ -111,6 +117,8 @@ func TestStore_SearchBranches_Error(t *testing.T) {
 }
 
 func TestStore_SearchBranches_NilFn_DoesNotPanic(t *testing.T) {
+	t.Parallel()
+
 	fake := newFakeGitHub()
 	fake.setBranchesFunc(func(context.Context, model.RepoRef, string, int) ([]model.Branch, model.RateLimit, error) {
 		return []model.Branch{{Name: "main"}}, model.RateLimit{}, nil
@@ -124,6 +132,8 @@ func TestStore_SearchBranches_NilFn_DoesNotPanic(t *testing.T) {
 }
 
 func TestStore_SearchTeams_AppliesResult(t *testing.T) {
+	t.Parallel()
+
 	fake := newFakeGitHub()
 	want := []model.Team{{ID: "T_1", Slug: "core", Name: "Core"}}
 	fake.setTeamsFunc(func(context.Context, string, string, int) ([]model.Team, model.RateLimit, error) {

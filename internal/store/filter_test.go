@@ -25,6 +25,8 @@ func testPR() model.PullRequest {
 }
 
 func TestParsedFilter_Matches(t *testing.T) {
+	t.Parallel()
+
 	pr := testPR()
 	sec := model.Section{Name: "Mine", Kind: model.SectionKindMine}
 
@@ -67,6 +69,8 @@ func TestParsedFilter_Matches(t *testing.T) {
 }
 
 func TestParseFilter_State(t *testing.T) {
+	t.Parallel()
+
 	f := parseFilter("state:closed some text")
 	if f.state != "closed" {
 		t.Errorf("state = %q, want %q", f.state, "closed")

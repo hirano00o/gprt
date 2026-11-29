@@ -19,6 +19,8 @@ import (
 // "pkg/example.go" sorts before "pkg/renamed_new.go", so the file-level
 // entry (no line of its own) trails every line entry on the earlier path.
 func TestThreadListShowsThreadsSortedByPathThenLine(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 
 	sendRune(app.app, 't')
@@ -53,6 +55,8 @@ func TestThreadListShowsThreadsSortedByPathThenLine(t *testing.T) {
 // selection follows, the diff's cursor lands on the thread, and focus ends
 // on the diff (so r/x/c work immediately).
 func TestThreadListEnterJumpsToThreadInFilesTab(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetPRResult(ref, gh.DetailResult{PR: fixtureFilesPR(ref)})
@@ -89,6 +93,8 @@ func TestThreadListEnterJumpsToThreadInFilesTab(t *testing.T) {
 // Ctrl-w l moves focus into the detail column regardless of whether a pull
 // request has been opened, so "t" still resolves through ContextPR there.
 func TestThreadListToastsWhenNoPullRequestOpen(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendKey(app.app, tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
@@ -104,6 +110,8 @@ func TestThreadListToastsWhenNoPullRequestOpen(t *testing.T) {
 
 // TestThreadListQClosesOverlay covers q/Esc closing the dialog.
 func TestThreadListQClosesOverlay(t *testing.T) {
+	t.Parallel()
+
 	app, _, _ := openFilesTabWithReviewThreads(t)
 	sendRune(app.app, 't')
 	waitFor(t, app.app, func() bool { return app.overlay == "threads" })
@@ -115,6 +123,8 @@ func TestThreadListQClosesOverlay(t *testing.T) {
 // TestThreadListAltKeyDoesNotPanic mirrors TestPendingListAltKeyDoesNotPanic
 // (reviewui_test.go) for routeThreadListKey.
 func TestThreadListAltKeyDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
 	app, _, _ := openFilesTabWithReviewThreads(t)
 	sendRune(app.app, 't')
 	waitFor(t, app.app, func() bool { return app.overlay == "threads" })
@@ -128,6 +138,8 @@ func TestThreadListAltKeyDoesNotPanic(t *testing.T) {
 // one more review thread to the open pull request grows the list while it
 // is still open, rather than only on the next manual re-open.
 func TestThreadListRebuildsOnPRChanged(t *testing.T) {
+	t.Parallel()
+
 	app, fake, ref := openFilesTabWithReviewThreads(t)
 
 	sendRune(app.app, 't')
@@ -150,6 +162,8 @@ func TestThreadListRebuildsOnPRChanged(t *testing.T) {
 // GitHub's null line for an outdated thread: the entry falls back to the
 // line the thread was originally written against rather than ":0".
 func TestThreadListEntryTextShowsOriginalLineForLinelessOutdatedThread(t *testing.T) {
+	t.Parallel()
+
 	th := model.ReviewThread{Path: "a.go", IsOutdated: true, OriginalLine: 7}
 	got := threadListEntryText(th)
 	if !containsSubstring(got, "a.go:7") || containsSubstring(got, "a.go:0") {

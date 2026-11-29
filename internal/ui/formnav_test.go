@@ -14,6 +14,8 @@ import (
 )
 
 func TestRewriteFormNavKeyWithoutSuggestingRewritesUpDownToBacktabTab(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		key  tcell.Key
@@ -33,6 +35,8 @@ func TestRewriteFormNavKeyWithoutSuggestingRewritesUpDownToBacktabTab(t *testing
 }
 
 func TestRewriteFormNavKeyWhileSuggestingRewritesTabBacktabToDownUp(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		key  tcell.Key
@@ -60,6 +64,8 @@ func TestRewriteFormNavKeyWhileSuggestingRewritesTabBacktabToDownUp(t *testing.T
 // original *tcell.EventKey is returned as-is (same pointer), not merely an
 // equal one, so callers can rely on "unchanged" meaning exactly that.
 func TestRewriteFormNavKeyLeavesOtherKeysUnchanged(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name       string
 		key        tcell.Key
@@ -91,6 +97,8 @@ func TestRewriteFormNavKeyLeavesOtherKeysUnchanged(t *testing.T) {
 // tview's InputField.Autocomplete() itself uses to decide whether to show
 // a drop-down at all (inputfield.go).
 func TestWrapFormAutocompleteTracksWhetherEntriesWereReturned(t *testing.T) {
+	t.Parallel()
+
 	var shown bool
 	wrapped := wrapFormAutocomplete(&shown, func(text string) []string {
 		if text == "" {
@@ -122,6 +130,8 @@ func TestWrapFormAutocompleteTracksWhetherEntriesWereReturned(t *testing.T) {
 // wireFormAutocomplete's own SetAutocompletedFunc hook notices that and
 // resets *shown.
 func TestWireFormAutocompleteSelectionClosesAndResetsShown(t *testing.T) {
+	t.Parallel()
+
 	field := tview.NewInputField()
 	var shown bool
 	wireFormAutocomplete(field, &shown, func(text string) []string { return []string{"alpha", "beta"} })
@@ -145,6 +155,8 @@ func TestWireFormAutocompleteSelectionClosesAndResetsShown(t *testing.T) {
 // candidate's text (which would narrow the list to that one candidate, and
 // restart a branch field's debounced search with it).
 func TestWireFormAutocompleteNavigationKeepsQueryAndCandidates(t *testing.T) {
+	t.Parallel()
+
 	field := tview.NewInputField()
 	var shown bool
 	var queries []string

@@ -21,6 +21,8 @@ import (
 // the three choice-menu items opening a composer whose title names the
 // chosen event and whose draft key uses the fixed "review" anchor.
 func TestSubmitReviewChoiceOpensComposerWithTitleAndDraftKey(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		itemIndex int
@@ -62,6 +64,8 @@ func TestSubmitReviewChoiceOpensComposerWithTitleAndDraftKey(t *testing.T) {
 // with the chosen event and typed body when the pull request has no
 // pending review yet.
 func TestSubmitReviewSendCallsAddReviewNowWithEventWhenNoPendingReview(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(ref))
@@ -89,6 +93,8 @@ func TestSubmitReviewSendCallsAddReviewNowWithEventWhenNoPendingReview(t *testin
 // going through GitHub.SubmitReview (an existing pending review) instead,
 // with an empty body allowed for APPROVE.
 func TestSubmitReviewSendCallsSubmitReviewWhenPendingReviewExists(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := fixtureDetailPR(ref)
@@ -119,6 +125,8 @@ func TestSubmitReviewSendCallsSubmitReviewWhenPendingReviewExists(t *testing.T) 
 // blank body and no pending comments being refused locally, leaving the
 // composer open with nothing sent.
 func TestSubmitReviewEmptyCommentReviewRefused(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(ref))
@@ -145,6 +153,8 @@ func TestSubmitReviewEmptyCommentReviewRefused(t *testing.T) {
 // TestSubmitReviewEmptyRequestChangesRefused mirrors
 // TestSubmitReviewEmptyCommentReviewRefused for REQUEST_CHANGES.
 func TestSubmitReviewEmptyRequestChangesRefused(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(ref))
@@ -168,6 +178,8 @@ func TestSubmitReviewEmptyRequestChangesRefused(t *testing.T) {
 // TestSubmitReviewApproveWithEmptyBodyIsAllowed covers APPROVE never
 // requiring a body.
 func TestSubmitReviewApproveWithEmptyBodyIsAllowed(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(ref))
@@ -192,6 +204,8 @@ func TestSubmitReviewApproveWithEmptyBodyIsAllowed(t *testing.T) {
 // review with a blank body being allowed once pending review comments
 // already exist (reviewThreadsPR's t-pending thread has one).
 func TestSubmitReviewEmptyCommentAllowedWithPendingComments(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, reviewThreadsPR(ref))
@@ -215,6 +229,8 @@ func TestSubmitReviewEmptyCommentAllowedWithPendingComments(t *testing.T) {
 // TestSubmitReviewPrefillsFromPendingReviewBody covers the composer
 // prefilling from PendingReview().Body when no draft exists yet.
 func TestSubmitReviewPrefillsFromPendingReviewBody(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := fixtureDetailPR(ref)
@@ -243,6 +259,8 @@ func TestSubmitReviewPrefillsFromPendingReviewBody(t *testing.T) {
 // on top of the store's own, doubling every section's SearchPullRequests
 // call for no benefit.
 func TestSubmitReviewRefreshesListOnSuccess(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(ref))
@@ -285,6 +303,8 @@ func TestSubmitReviewRefreshesListOnSuccess(t *testing.T) {
 // still there to pick from — but doing so must refuse, not open a
 // composer for the now-stale ref.
 func TestSubmitReviewChoiceCallbackRefusesWhenTargetPRIsNoLongerCurrent(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref1 := fixtureRef(1)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(ref1))

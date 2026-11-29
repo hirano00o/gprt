@@ -250,6 +250,8 @@ func query4(app *tview.Application, f func() (int, int, int, int)) (int, int, in
 // whatever fallback node was picked, so even once the file does become
 // available, nothing switches back to it.
 func TestFilesTabRebuildKeepsATreeCursorWhenTheCurrentFileIsNotYetLoaded(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool {
 		_, ok := app.deps.Store.FileByPath("pkg/example.go")
@@ -329,6 +331,8 @@ func findTreeDirNodeByText(root *tview.TreeNode, text string) *tview.TreeNode {
 // openFile), silently discarding that deliberate choice as
 // wantedFilePath.
 func TestFilesTabRebuildDoesNotMisclassifyALaterGenuineSelectionAsTheFallback(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool { return len(app.deps.Store.Files()) == 3 })
 
@@ -389,6 +393,8 @@ func TestFilesTabRebuildDoesNotMisclassifyALaterGenuineSelectionAsTheFallback(t 
 // happened to auto-open — "top of the tree" and "first file to load" are
 // two different things.
 func TestFilesTabTreeGGReturnsToTheTop(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool { return len(app.deps.Store.Files()) == 3 })
 
@@ -412,6 +418,8 @@ func TestFilesTabTreeGGReturnsToTheTop(t *testing.T) {
 }
 
 func TestFilesTabRebuildPreservesDirectoryCollapseState(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool {
 		app.app.ForceDraw()
@@ -452,6 +460,8 @@ func TestFilesTabRebuildPreservesDirectoryCollapseState(t *testing.T) {
 // commonly) yank the cursor straight back onto "pkg/example.go", as if the
 // directory had never been selected at all.
 func TestFilesTabRebuildKeepsTheCursorOnADirectoryInsteadOfWantedFile(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool {
 		app.app.ForceDraw()
@@ -505,6 +515,8 @@ func TestFilesTabRebuildKeepsTheCursorOnADirectoryInsteadOfWantedFile(t *testing
 // one thing remembering "pkg" was collapsed, well before the rebuild that
 // actually has files to apply it to ever runs.
 func TestFilesTabDirectoryCollapseSurvivesAForcePushReload(t *testing.T) {
+	t.Parallel()
+
 	app, fake, screen, ref := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool {
 		app.app.ForceDraw()
@@ -547,6 +559,8 @@ func TestFilesTabDirectoryCollapseSurvivesAForcePushReload(t *testing.T) {
 }
 
 func TestFilesTabOpeningLoadsFilesAndTreeShowsDirsAndFiles(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 
 	waitFor(t, app.app, func() bool {
@@ -564,6 +578,8 @@ func TestFilesTabOpeningLoadsFilesAndTreeShowsDirsAndFiles(t *testing.T) {
 }
 
 func TestFilesTabSelectingFileRendersHunksGuttersAndMarkers(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 
 	// The wait condition deliberately avoids "@@ -1,4 +1,5 @@"-style hunk
@@ -588,6 +604,8 @@ func TestFilesTabSelectingFileRendersHunksGuttersAndMarkers(t *testing.T) {
 }
 
 func TestFilesTabNextAndPrevFileSwitchFiles(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool {
 		app.app.ForceDraw()
@@ -627,6 +645,8 @@ func TestFilesTabNextAndPrevFileSwitchFiles(t *testing.T) {
 }
 
 func TestFilesTabStepFileAtTheFirstFileToasts(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool {
 		app.app.ForceDraw()
@@ -657,6 +677,8 @@ func TestFilesTabStepFileAtTheFirstFileToasts(t *testing.T) {
 // threads render first) and pkg/renamed_new.go (the next file with any,
 // alphabetically) a single file-level thread.
 func TestFilesTabNextThreadCrossesFileBoundary(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 
 	sendKey(app.app, tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
@@ -685,6 +707,8 @@ func TestFilesTabNextThreadCrossesFileBoundary(t *testing.T) {
 // TestFilesTabPrevThreadCrossesFileBoundary mirrors
 // TestFilesTabNextThreadCrossesFileBoundary for "[c".
 func TestFilesTabPrevThreadCrossesFileBoundary(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 
 	sendKey(app.app, tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
@@ -714,6 +738,8 @@ func TestFilesTabPrevThreadCrossesFileBoundary(t *testing.T) {
 // moving once no file (current or later) has any thread left at all —
 // pkg/renamed_new.go is the last file, alphabetically, with one.
 func TestFilesTabNextThreadAtLastCommentToasts(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 
 	sendKey(app.app, tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
@@ -733,6 +759,8 @@ func TestFilesTabNextThreadAtLastCommentToasts(t *testing.T) {
 }
 
 func TestFilesTabVisualSelectAndEscClears(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool {
 		app.app.ForceDraw()
@@ -774,6 +802,8 @@ func TestFilesTabVisualSelectAndEscClears(t *testing.T) {
 // starting a selection: vim's V leaves visual-line mode when pressed again,
 // and users reach for it before Esc.
 func TestFilesTabVAgainClearsVisual(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool {
 		app.app.ForceDraw()
@@ -811,6 +841,8 @@ func TestFilesTabVAgainClearsVisual(t *testing.T) {
 }
 
 func TestFilesTabFoldUnfoldThreadAndFoldAll(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool {
 		app.app.ForceDraw()
@@ -862,6 +894,8 @@ func TestFilesTabFoldUnfoldThreadAndFoldAll(t *testing.T) {
 // it (a bare "a" completing the surviving "z" into "za" and folding
 // whatever thread happens to be under the cursor by then).
 func TestFilesTabEscInVisualModeAlsoResetsSequencerPendingPrefix(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool {
 		app.app.ForceDraw()
@@ -900,6 +934,8 @@ func TestFilesTabEscInVisualModeAlsoResetsSequencerPendingPrefix(t *testing.T) {
 }
 
 func TestFilesTabNextThreadJumps(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool {
 		app.app.ForceDraw()
@@ -929,6 +965,8 @@ func TestFilesTabNextThreadJumps(t *testing.T) {
 // <PageDown> (a full page) must move the cursor further from the top than
 // <C-d> (half a page) does, and <PageUp> must return it to the top.
 func TestFilesTabPageDownMovesFurtherThanHalfDown(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool {
 		app.app.ForceDraw()
@@ -987,6 +1025,8 @@ func TestFilesTabPageDownMovesFurtherThanHalfDown(t *testing.T) {
 }
 
 func TestFilesTabHorizontalScroll(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool {
 		app.app.ForceDraw()
@@ -1007,6 +1047,8 @@ func TestFilesTabHorizontalScroll(t *testing.T) {
 }
 
 func TestFilesTabWTogglesWrap(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool {
 		app.app.ForceDraw()
@@ -1031,6 +1073,8 @@ func TestFilesTabWTogglesWrap(t *testing.T) {
 }
 
 func TestFilesTabWrapScrollToastNamesTheRemappedKey(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name, seq string
 		keys      []rune
@@ -1057,6 +1101,8 @@ func TestFilesTabWrapScrollToastNamesTheRemappedKey(t *testing.T) {
 }
 
 func TestFilesTabOpensWrappedWhenConfigured(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixtureWith(t, nil, testAppOpts{config: func(c *config.Config) { c.Diff.Wrap = true }})
 	if got := query(app.app, func() bool { return app.diffView.Wrap() }); !got {
 		t.Error("diff.wrap: true did not start the diff view wrapped")
@@ -1064,6 +1110,8 @@ func TestFilesTabOpensWrappedWhenConfigured(t *testing.T) {
 }
 
 func TestFilesTabOpensSplitWhenConfigured(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixtureWith(t, nil, testAppOpts{config: func(c *config.Config) { c.Diff.Layout = "split" }})
 	if got := query(app.app, func() bool { return app.diffView.Split() }); !got {
 		t.Error("diff.layout: split did not open the diff view split")
@@ -1074,6 +1122,8 @@ func TestFilesTabOpensSplitWhenConfigured(t *testing.T) {
 // pkg/example.go's last row, which pairs the deleted oldCall() with the
 // added newCall().
 func TestFilesTabSplitKeys(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 	focusDiffView(t, app)
 	act(app.app, func() { moveToLastDiffLine(app) })
@@ -1099,6 +1149,8 @@ func TestFilesTabSplitKeys(t *testing.T) {
 }
 
 func TestFilesTabCommentOnTheOldColumnAnchorsLeft(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, ref := openFilesTabForFixture(t)
 	focusDiffView(t, app)
 	act(app.app, func() { moveToLastDiffLine(app) })
@@ -1130,6 +1182,8 @@ func moveDiffCursorTo(app *App, text string) {
 // which exists on both sides: in split, "c" with the cursor in the old column
 // anchors LEFT with the old number (unified would say RIGHT:3).
 func TestFilesTabSplitCommentAnchorsToTheColumnNotTheKind(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, ref := openFilesTabForFixture(t)
 	focusDiffView(t, app)
 	sendRune(app.app, 's')
@@ -1149,6 +1203,8 @@ func TestFilesTabSplitCommentAnchorsToTheColumnNotTheKind(t *testing.T) {
 // from a context line over deleted lines in the old column: a one-sided range
 // in split, where unified refuses it as mixed.
 func TestFilesTabSplitRangeAcrossContextAndDelsAnchorsLeft(t *testing.T) {
+	t.Parallel()
+
 	const patch = "@@ -1,4 +1,1 @@\n ctx\n-d1\n-d2\n-d3\n"
 	pr := func(ref model.PRRef) model.PullRequest {
 		p := fixtureFilesPR(ref)
@@ -1189,6 +1245,8 @@ func TestFilesTabSplitRangeAcrossContextAndDelsAnchorsLeft(t *testing.T) {
 // TestFilesTabSplitToastsWhenThePaneIsTooNarrow covers "s" on a pane below
 // the split layout's minimum width: the layout is requested but not shown.
 func TestFilesTabSplitToastsWhenThePaneIsTooNarrow(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 	screen.SetSize(60, 30) // a 30-column tree leaves a pane too narrow for two columns
 	focusDiffView(t, app)
@@ -1200,13 +1258,17 @@ func TestFilesTabSplitToastsWhenThePaneIsTooNarrow(t *testing.T) {
 // saved draft by the side of its anchor, so the split layout can mark only
 // that column.
 func TestFilesTabDraftMarkerKnowsItsSide(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, ref := openFilesTabForFixture(t)
 	key := drafts.Key{PR: ref.Key(), Kind: drafts.KindComment, Anchor: "pkg/example.go:LEFT:10"}
 	if err := app.deps.Drafts.Save(key, "x"); err != nil {
 		t.Fatalf("Drafts.Save: %v", err)
 	}
-	entry, _ := app.deps.Store.FileByPath("pkg/example.go")
-	got := query(app.app, func() map[widget.DraftAnchor]bool { return app.draftLinesForFile(entry.Hunks, "pkg/example.go") })
+	got := query(app.app, func() map[widget.DraftAnchor]bool {
+		entry, _ := app.deps.Store.FileByPath("pkg/example.go")
+		return app.draftLinesForFile(entry.Hunks, "pkg/example.go")
+	})
 	want := widget.DraftAnchor{Hunk: 1, Line: 0, Side: model.DiffSideLeft}
 	if len(got) != 1 || !got[want] {
 		t.Errorf("draftLinesForFile = %v, want only %+v", got, want)
@@ -1217,6 +1279,8 @@ func TestFilesTabDraftMarkerKnowsItsSide(t *testing.T) {
 // appearing exactly while the split layout is requested, even before the
 // next Draw shows it or on a pane too narrow to.
 func TestFilesTabDiffHintMentionsSideKeysOnlyInSplit(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 	focusDiffView(t, app)
 	if hint := query(app.app, func() string { return app.statusBar.hint }); containsSubstring(hint, "h/l side") {
@@ -1229,6 +1293,8 @@ func TestFilesTabDiffHintMentionsSideKeysOnlyInSplit(t *testing.T) {
 }
 
 func TestFilesTabDiffHintMentionsSideKeysWhenSplitIsRequestedButNarrow(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 	screen.SetSize(60, 30)
 	focusDiffView(t, app)
@@ -1243,6 +1309,8 @@ func TestFilesTabDiffHintMentionsSideKeysWhenSplitIsRequestedButNarrow(t *testin
 // context line (made in split): opening it from the pending list leaves the
 // cursor in the left column, so its side stays LEFT.
 func TestPendingListOpensAContextLineDraftInItsOwnColumn(t *testing.T) {
+	t.Parallel()
+
 	app, _, ref := openFilesTabWithReviewThreads(t)
 	sendRune(app.app, 's')
 	waitFor(t, app.app, func() bool { return app.diffView.Split() })
@@ -1281,6 +1349,8 @@ func TestPendingListOpensAContextLineDraftInItsOwnColumn(t *testing.T) {
 // TestRangeAnchorToast covers the toast wording for each reason a side-aware
 // range anchor can be refused.
 func TestRangeAnchorToast(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		err  error
 		want string
@@ -1297,6 +1367,8 @@ func TestRangeAnchorToast(t *testing.T) {
 }
 
 func TestFilesTabCtrlWtHidesTree(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 
 	if !query(app.app, func() bool { return app.treeExpanded }) {
@@ -1313,6 +1385,8 @@ func TestFilesTabCtrlWtHidesTree(t *testing.T) {
 // ever be on the diff (a hidden tree cannot hold focus), so if Ctrl-w t is
 // not also reachable from ContextDiff, the tree could never be shown again.
 func TestFilesTabCtrlWtFromDiffShowsTreeAgain(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 
 	sendKey(app.app, tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
@@ -1335,6 +1409,8 @@ func TestFilesTabCtrlWtFromDiffShowsTreeAgain(t *testing.T) {
 // also blocks the app's own Stop, so go test's own timeout follows the
 // failure message.
 func TestFilesTabCtrlWtWithNestedDirectoriesDoesNotHang(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, screen := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetPRResult(ref, gh.DetailResult{PR: fixtureFilesPR(ref)})
@@ -1369,6 +1445,8 @@ func TestFilesTabCtrlWtWithNestedDirectoriesDoesNotHang(t *testing.T) {
 // (Ctrl-w h from the diff then goes straight to the list, per
 // App.focusSequence, not to a hidden tree).
 func TestFilesTabDiffHintReflectsTreeVisibility(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 
 	sendKey(app.app, tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
@@ -1393,6 +1471,8 @@ func TestFilesTabDiffHintReflectsTreeVisibility(t *testing.T) {
 }
 
 func TestFilesTabEventFileHighlightedAppliesKeywordStyles(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 
 	waitFor(t, app.app, func() bool {
@@ -1415,6 +1495,8 @@ func TestFilesTabEventFileHighlightedAppliesKeywordStyles(t *testing.T) {
 // reflect that on its own, without needing another key pressed first (this
 // test sends none after opening the tab).
 func TestFilesTabStatusBarUpdatesWhenHighlightingFinishes(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 
 	waitFor(t, app.app, func() bool {
@@ -1436,6 +1518,8 @@ func TestFilesTabStatusBarUpdatesWhenHighlightingFinishes(t *testing.T) {
 }
 
 func TestFilesTabCtrlWlFromTreeFocusesDiffAndCtrlWhReturns(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 
 	waitFor(t, app.app, func() bool { return app.app.GetFocus() == app.treeView })
@@ -1450,6 +1534,8 @@ func TestFilesTabCtrlWlFromTreeFocusesDiffAndCtrlWhReturns(t *testing.T) {
 }
 
 func TestFilesTabBinaryFileShowsNotAvailable(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 
 	waitFor(t, app.app, func() bool {
@@ -1498,6 +1584,8 @@ func TestFilesTabBinaryFileShowsNotAvailable(t *testing.T) {
 // RefreshPR never invalidates anything, matching the real background-poll
 // scenario the bug report describes.
 func TestFilesTabForcePushDoesNotFlashThePreviousCommitsCachedFile(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, screen := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr1 := fixtureFilesPR(ref)
@@ -1559,6 +1647,8 @@ func TestFilesTabForcePushDoesNotFlashThePreviousCommitsCachedFile(t *testing.T)
 }
 
 func TestFilesTabDiffShowsNoPullRequestOpenWhenNothingIsOpen(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, screen := newTestApp(t, nil)
 
 	sendKey(app.app, tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
@@ -1583,6 +1673,8 @@ func TestFilesTabDiffShowsNoPullRequestOpenWhenNothingIsOpen(t *testing.T) {
 // error, but the path simply is not among them — a stale selection, most
 // plausibly) leaving the diff stuck on "Loading…" forever.
 func TestFilesTabDiffReportsAFileNotFoundInsteadOfStuckLoading(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool {
 		_, ok := app.deps.Store.FileByPath("pkg/renamed_new.go")
@@ -1607,6 +1699,8 @@ func TestFilesTabDiffReportsAFileNotFoundInsteadOfStuckLoading(t *testing.T) {
 // a file that would have been on that page — refreshCurrentFile must
 // surface FilesState().Err instead once nothing is currently loading.
 func TestFilesTabDiffShowsAStandingFilesErrorInsteadOfStuckLoading(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, screen := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetPRResult(ref, gh.DetailResult{PR: fixtureFilesPR(ref)})
@@ -1638,6 +1732,8 @@ func TestFilesTabDiffShowsAStandingFilesErrorInsteadOfStuckLoading(t *testing.T)
 }
 
 func TestFilesTabOWithNoPullRequestOpenShowsAToast(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	// gt is only bound in the detail-side contexts (ContextDetail/Files/
@@ -1670,6 +1766,8 @@ func TestFilesTabOWithNoPullRequestOpenShowsAToast(t *testing.T) {
 // branch, which silently does nothing when no pull request is open —
 // unlike every other pane's own "no pull request open" toast.
 func TestFilesTabTreeOWithNoPullRequestOpenShowsAToast(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendKey(app.app, tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
@@ -1694,6 +1792,8 @@ func TestFilesTabTreeOWithNoPullRequestOpenShowsAToast(t *testing.T) {
 // pane's own fallback when no thread is under its cursor), not merely stop
 // short of the toast.
 func TestFilesTabTreeOWithAPullRequestOpenOpensItsFilesURL(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, ref := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool { return app.app.GetFocus() == app.treeView })
 
@@ -1715,6 +1815,8 @@ func TestFilesTabTreeOWithAPullRequestOpenOpensItsFilesURL(t *testing.T) {
 }
 
 func TestFilesTabOOnThreadOpensItsURL(t *testing.T) {
+	t.Parallel()
+
 	app, _, screen, _ := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool {
 		app.app.ForceDraw()
@@ -1778,6 +1880,8 @@ func newTreeWithNChildren(n int) (*tview.TreeView, []*tview.TreeNode) {
 // Clamping n to the tree's own size the moment MoveBy starts makes even an
 // absurd count finish in the time an actual "move to the end" would take.
 func TestTreeMovablePaneMoveByClampsAHugeCountSoItReturnsPromptly(t *testing.T) {
+	t.Parallel()
+
 	tree, nodes := newTreeWithNChildren(20)
 	pane := treeMovablePane{tree: tree}
 
@@ -1807,6 +1911,8 @@ func TestTreeMovablePaneMoveByClampsAHugeCountSoItReturnsPromptly(t *testing.T) 
 // between the old and new cursor position, not just once for the actual
 // destination.
 func TestTreeMovablePaneMoveTopAndMoveBottomFireChangedAtMostOnceAndAreFast(t *testing.T) {
+	t.Parallel()
+
 	const n = 1000
 	tree, nodes := newTreeWithNChildren(n)
 	tree.SetCurrentNode(nodes[0])
@@ -1909,6 +2015,8 @@ func moveToLastDiffLine(app *App) {
 // fetches its head content once, reveals the hidden lines, and lands the
 // cursor on the first one (NewNo == the gap's own start line).
 func TestFilesTabEnterExpandsGapAndLandsOnFirstRevealedLine(t *testing.T) {
+	t.Parallel()
+
 	app, fake, screen, _ := openFilesTabForFixture(t)
 	fake.SetFileContent("sha-example", exampleGoHeadLines())
 	focusDiffView(t, app)
@@ -1946,6 +2054,8 @@ func TestFilesTabEnterExpandsGapAndLandsOnFirstRevealedLine(t *testing.T) {
 // queued UI-goroutine closure, so the second cannot race the first fetch's
 // own asynchronous completion — it must see the in-flight guard still set.
 func TestFilesTabEnterOnAGapTwiceFetchesOnce(t *testing.T) {
+	t.Parallel()
+
 	app, fake, screen, _ := openFilesTabForFixture(t)
 	fake.SetFileContent("sha-example", exampleGoHeadLines())
 	focusDiffView(t, app)
@@ -1971,6 +2081,8 @@ func TestFilesTabEnterOnAGapTwiceFetchesOnce(t *testing.T) {
 // TestFilesTabEnterOffAGapRowIsANoop covers Enter on an ordinary (non-gap)
 // row: a silent no-op, like an unbound key.
 func TestFilesTabEnterOffAGapRowIsANoop(t *testing.T) {
+	t.Parallel()
+
 	app, fake, _, _ := openFilesTabForFixture(t)
 	fake.SetFileContent("sha-example", exampleGoHeadLines())
 	focusDiffView(t, app)
@@ -1990,6 +2102,8 @@ func TestFilesTabEnterOffAGapRowIsANoop(t *testing.T) {
 // SetFileContent registered for the file's SHA, so the fake returns a
 // not-found error): it must toast rather than silently doing nothing.
 func TestFilesTabExpandGapErrorToasts(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 	focusDiffView(t, app)
 
@@ -2050,6 +2164,8 @@ func openFilesTabForPR(
 // inline (the compare maps original line 2, "func Example() {", to head
 // line 3), leaving the block empty.
 func TestFilesTabOutdatedThreadRelocatedInline(t *testing.T) {
+	t.Parallel()
+
 	const addedLinePatch = "@@ -1,2 +1,3 @@\n package example\n+// added\n func Example() {"
 	app, fake, screen := openFilesTabForPR(t, relocatedThreadPR, func(f *fakeGitHub) {
 		f.SetCompareResult(gh.CompareResult{
@@ -2073,6 +2189,8 @@ func TestFilesTabOutdatedThreadRelocatedInline(t *testing.T) {
 // TestFilesTabOutdatedThreadStaysInBlockWhenCompareFails covers the
 // fallback: a failed compare leaves the thread where it always was.
 func TestFilesTabOutdatedThreadStaysInBlockWhenCompareFails(t *testing.T) {
+	t.Parallel()
+
 	app, fake, screen := openFilesTabForPR(t, relocatedThreadPR, func(f *fakeGitHub) {
 		f.SetCompareError(errors.New("boom"))
 	})

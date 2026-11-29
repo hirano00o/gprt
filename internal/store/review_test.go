@@ -53,6 +53,8 @@ func setPostMutationDetail(gitHub *fakeGitHub, ref model.PRRef, before, after mo
 }
 
 func TestPendingReview_NoneAndSome(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -86,6 +88,8 @@ func TestPendingReview_NoneAndSome(t *testing.T) {
 }
 
 func TestPendingComments_OnlyPendingStateAcrossThreads(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -116,6 +120,8 @@ func TestPendingComments_OnlyPendingStateAcrossThreads(t *testing.T) {
 }
 
 func TestCommentOnLines_SendSingle_PublishesImmediately(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -145,6 +151,8 @@ func TestCommentOnLines_SendSingle_PublishesImmediately(t *testing.T) {
 }
 
 func TestCommentOnLines_SendSingle_RangeIncludesStartLine(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -163,6 +171,8 @@ func TestCommentOnLines_SendSingle_RangeIncludesStartLine(t *testing.T) {
 }
 
 func TestCommentOnLines_SendToReview_CreatesPendingThenAddsThread(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -216,6 +226,8 @@ func TestCommentOnLines_SendToReview_CreatesPendingThenAddsThread(t *testing.T) 
 }
 
 func TestCommentOnLines_PendingReviewExists_CoercesSendSingleToReview(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -246,6 +258,8 @@ func TestCommentOnLines_PendingReviewExists_CoercesSendSingleToReview(t *testing
 }
 
 func TestCommentOnFile_SendSingle_CreatesThreadThenSubmits(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -299,6 +313,8 @@ func TestCommentOnFile_SendSingle_CreatesThreadThenSubmits(t *testing.T) {
 // refetch instead of silently drifting out of sync until the next
 // auto-refresh (up to 5 minutes later).
 func TestCommentOnFile_SendSingle_FailureMidwayConvergesViaRefetch(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -351,6 +367,8 @@ func TestCommentOnFile_SendSingle_FailureMidwayConvergesViaRefetch(t *testing.T)
 // same convergence-via-refetch behaviour for CommentOnLines' add-to-review
 // path: CreatePendingReview succeeds, AddReviewThread then fails.
 func TestCommentOnLines_SendToReview_PartialFailureTriggersRefetch(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -386,6 +404,8 @@ func TestCommentOnLines_SendToReview_PartialFailureTriggersRefetch(t *testing.T)
 }
 
 func TestCommentOnFile_SendToReview_WithExistingPending_OnlyAddsThread(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -418,6 +438,8 @@ func TestCommentOnFile_SendToReview_WithExistingPending_OnlyAddsThread(t *testin
 }
 
 func TestReplyToThread_SendSingle(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -456,6 +478,8 @@ func TestReplyToThread_SendSingle(t *testing.T) {
 }
 
 func TestReplyToThread_SendToReview_EnsuresPendingReview(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -499,6 +523,8 @@ func TestReplyToThread_SendToReview_EnsuresPendingReview(t *testing.T) {
 }
 
 func TestEditReviewComment_Success_ReplacesInPlace(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -535,6 +561,8 @@ func TestEditReviewComment_Success_ReplacesInPlace(t *testing.T) {
 }
 
 func TestDeleteReviewComment_Success_RemovesAndDropsEmptiedThread(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -605,6 +633,8 @@ func TestDeleteReviewComment_Success_RemovesAndDropsEmptiedThread(t *testing.T) 
 }
 
 func TestSetThreadResolved_RefusedWithPendingComments(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -645,6 +675,8 @@ func firstErrorEvent(events []Event) error {
 }
 
 func TestSetThreadResolved_ResolveAndUnresolve(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -706,6 +738,8 @@ func TestSetThreadResolved_ResolveAndUnresolve(t *testing.T) {
 }
 
 func TestDiscardPendingReview_Success(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -754,6 +788,8 @@ func TestDiscardPendingReview_Success(t *testing.T) {
 }
 
 func TestDiscardPendingReview_NoneEmitsError(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -776,6 +812,8 @@ func TestDiscardPendingReview_NoneEmitsError(t *testing.T) {
 }
 
 func TestSubmitReview_WithPendingReview_UsesSubmitReview(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -824,6 +862,8 @@ func TestSubmitReview_WithPendingReview_UsesSubmitReview(t *testing.T) {
 }
 
 func TestSubmitReview_NoPendingReview_UsesAddReviewNowWithEvent(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -852,6 +892,8 @@ func TestSubmitReview_NoPendingReview_UsesAddReviewNowWithEvent(t *testing.T) {
 }
 
 func TestReviewMutations_NoPullRequestOpen_EmitsError(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -893,6 +935,8 @@ func TestReviewMutations_NoPullRequestOpen_EmitsError(t *testing.T) {
 }
 
 func TestCommentOnLines_GenerationGuard_SwitchPRSkipsApply(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -930,6 +974,8 @@ func TestCommentOnLines_GenerationGuard_SwitchPRSkipsApply(t *testing.T) {
 }
 
 func TestCommentOnLines_Error_KeepsStateEmitsEventError(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -973,6 +1019,8 @@ func TestCommentOnLines_Error_KeepsStateEmitsEventError(t *testing.T) {
 // created pending review, before starting the next queued mutation), so it
 // always sees the up-to-date pendingReviewID.
 func TestQueuedSendToReview_ReusesPendingReviewCreatedByEarlierMutation(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1012,6 +1060,8 @@ func TestQueuedSendToReview_ReusesPendingReviewCreatedByEarlierMutation(t *testi
 // review yet and never coerced, so AddReviewNow was called even though a
 // pending review existed by the time this mutation actually ran.
 func TestQueuedSendSingleBehindSendToReview_Coerces(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1049,6 +1099,8 @@ func TestQueuedSendSingleBehindSendToReview_Coerces(t *testing.T) {
 // creating and submitting a second, empty review while the first
 // (carrying the user's comment) was left unpublished.
 func TestQueuedSubmitReviewBehindSendToReview_SubmitsTheCreatedReview(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1088,6 +1140,8 @@ func TestQueuedSubmitReviewBehindSendToReview_SubmitsTheCreatedReview(t *testing
 // enqueued, so PendingMutations() == 2 is observed while nothing has been
 // applied yet, before either is allowed to proceed.
 func TestBackToBackSendToReview_WhileFirstStillInFlight_CreatesPendingReviewOnce(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1128,6 +1182,8 @@ func TestBackToBackSendToReview_WhileFirstStillInFlight_CreatesPendingReviewOnce
 // enqueued but before it reached the front of the queue. GitHub must never
 // be called for a mutation whose target has moved out from under it.
 func TestReviewMutation_TargetChangedBeforeStart_NoGitHubCallEmitsError(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1187,6 +1243,8 @@ func countEventKind(events []Event, kind EventKind) int {
 // tell the UI so, since the bool return alone cannot: it is decided after
 // CommentOnLines has already returned true.
 func TestCommentOnLines_SendSingleCoercedToReview_EmitsEventNotice(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1214,6 +1272,8 @@ func TestCommentOnLines_SendSingleCoercedToReview_EmitsEventNotice(t *testing.T)
 // converse: requesting SendToReview directly (already the effective mode,
 // nothing coerced) emits no EventNotice.
 func TestCommentOnLines_SendToReview_NoCoercion_NoEventNotice(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1240,6 +1300,8 @@ func TestCommentOnLines_SendToReview_NoCoercion_NoEventNotice(t *testing.T) {
 // TestCommentOnLines_SendSingle_NoPendingReview_NoEventNotice confirms a
 // genuine (uncoerced) SendSingle send emits no EventNotice either.
 func TestCommentOnLines_SendSingle_NoPendingReview_NoEventNotice(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1261,6 +1323,8 @@ func TestCommentOnLines_SendSingle_NoPendingReview_NoEventNotice(t *testing.T) {
 // judgment before the pending-comments check, since it also covers cases
 // (already resolved, thread ownership) that check does not.
 func TestSetThreadResolved_RefusedWhenViewerCannotResolve(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1293,6 +1357,8 @@ func TestSetThreadResolved_RefusedWhenViewerCannotResolve(t *testing.T) {
 // TestSetThreadResolved_RefusedWhenViewerCannotUnresolve is
 // RefusedWhenViewerCannotResolve's mirror for the unresolve direction.
 func TestSetThreadResolved_RefusedWhenViewerCannotUnresolve(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1326,6 +1392,8 @@ func TestSetThreadResolved_RefusedWhenViewerCannotUnresolve(t *testing.T) {
 // no ViewerCanResolve/ViewerCanUnresolve/pending-comments state to check
 // locally for it.
 func TestSetThreadResolved_ThreadNotFound_NotRefusedLocally(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1355,6 +1423,8 @@ func TestSetThreadResolved_ThreadNotFound_NotRefusedLocally(t *testing.T) {
 // apply, not the refetch that would otherwise immediately confirm (and so
 // mask a bug in) the same state.
 func TestCommentOnFile_SendSingle_KeepsThreadMarkedSubmitted(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1413,6 +1483,8 @@ func TestCommentOnFile_SendSingle_KeepsThreadMarkedSubmitted(t *testing.T) {
 // already supplied, not stale ones this Store never updated. The detail
 // refetch is blocked (detailBlock) specifically to observe this window.
 func TestSetThreadResolved_ToggleAgainBeforeRefetchUsesFreshFlags(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1471,6 +1543,8 @@ func TestSetThreadResolved_ToggleAgainBeforeRefetchUsesFreshFlags(t *testing.T) 
 // refetch; the second's prepare re-check finds the pending review already
 // gone and fails without ever reaching GitHub.
 func TestDiscardPendingReview_QueuedTwice_SecondPrepareFailureDoesNotRefetch(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1516,6 +1590,8 @@ func TestDiscardPendingReview_QueuedTwice_SecondPrepareFailureDoesNotRefetch(t *
 // longer even be open (as here), and nothing was ever sent to GitHub on
 // its behalf to invalidate anything for.
 func TestReviewMutation_TargetChangedBeforeStart_DoesNotInvalidateCache(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()

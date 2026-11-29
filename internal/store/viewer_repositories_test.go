@@ -10,6 +10,8 @@ import (
 )
 
 func TestStore_EnsureViewerRepositories_FetchesAndApplies(t *testing.T) {
+	t.Parallel()
+
 	fake := newFakeGitHub()
 	want := []model.RepositorySummary{{ID: "R_1", Ref: model.RepoRef{Host: "example.com", Owner: "acme", Name: "widgets"}}}
 	fake.setViewerRepositoriesFunc(func(context.Context, int) ([]model.RepositorySummary, model.RateLimit, error) {
@@ -37,6 +39,8 @@ func TestStore_EnsureViewerRepositories_FetchesAndApplies(t *testing.T) {
 }
 
 func TestStore_EnsureViewerRepositories_SkipsWhenFresh(t *testing.T) {
+	t.Parallel()
+
 	fake := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newTestStore(t, config.Default(), fake, disp)
@@ -55,6 +59,8 @@ func TestStore_EnsureViewerRepositories_SkipsWhenFresh(t *testing.T) {
 }
 
 func TestStore_EnsureViewerRepositories_RetriesAfterFailure(t *testing.T) {
+	t.Parallel()
+
 	fake := newFakeGitHub()
 	fake.setViewerRepositoriesFunc(func(context.Context, int) ([]model.RepositorySummary, model.RateLimit, error) {
 		return nil, model.RateLimit{}, errors.New("boom")

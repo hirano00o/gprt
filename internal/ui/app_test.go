@@ -1747,11 +1747,14 @@ func query[T any](app *tview.Application, f func() T) T {
 }
 
 // waitFor polls cond, evaluated on the UI goroutine via app.QueueUpdate,
-// until it returns true or a two-second deadline passes. See query's doc
-// comment for why it forces a draw cycle before every check.
+// until it returns true or a ten-second deadline passes. See query's doc
+// comment for why it forces a draw cycle before every check. The deadline
+// only bounds a failing test, so it is generous rather than tight: tests
+// run in parallel under -race, and a starved runner must not turn a slow
+// pass into a failure.
 func waitFor(t *testing.T, app *tview.Application, cond func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(2 * time.Second)
+	deadline := time.Now().Add(10 * time.Second)
 	for {
 		result := make(chan bool, 1)
 		app.QueueUpdate(func() {
@@ -1891,6 +1894,8 @@ func formFocusIndex(app *tview.Application, form *tview.Form) (formItem, button 
 }
 
 func TestAppInitialRenderShowsSectionsAndRows(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	title := query(app.app, func() string {
@@ -1932,6 +1937,8 @@ func TestAppInitialRenderShowsSectionsAndRows(t *testing.T) {
 }
 
 func TestAppBuildRowsSeparatesSectionsWithOneBlankRow(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	rows := query(app.app, app.buildRows)
@@ -1976,6 +1983,8 @@ func containsSubstring(s, substr string) bool {
 }
 
 func TestAppJKMoveCursor(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	first := query(app.app, app.listView.CurrentID)
@@ -1991,6 +2000,8 @@ func TestAppJKMoveCursor(t *testing.T) {
 }
 
 func TestAppStalePreviewCallbackIsIgnoredAfterSelectionMoves(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 
 	fake.SetPRResult(fixtureRef(1), gh.DetailResult{PR: fixtureDetailPR(fixtureRef(1))})
@@ -2043,6 +2054,8 @@ func TestAppStalePreviewCallbackIsIgnoredAfterSelectionMoves(t *testing.T) {
 // previewIfNotAlreadyOpen's doc comment), exercised here directly rather
 // than only ever through showPreview.
 func TestAppStalePreviewIfNotAlreadyOpenCallbackIsIgnoredAfterSelectionMoves(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 
 	fake.SetPRResult(fixtureRef(1), gh.DetailResult{PR: fixtureDetailPR(fixtureRef(1))})
@@ -2080,6 +2093,8 @@ func TestAppStalePreviewIfNotAlreadyOpenCallbackIsIgnoredAfterSelectionMoves(t *
 }
 
 func TestAppGgAndG(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 	first := query(app.app, app.listView.CurrentID)
 
@@ -2096,6 +2111,8 @@ func TestAppGgAndG(t *testing.T) {
 }
 
 func TestAppFilterShowsAndNarrowsRows(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendRune(app.app, '/')
@@ -2122,6 +2139,8 @@ func TestAppFilterShowsAndNarrowsRows(t *testing.T) {
 }
 
 func TestAppEscClearsFilter(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendRune(app.app, '/')
@@ -2136,6 +2155,8 @@ func TestAppEscClearsFilter(t *testing.T) {
 }
 
 func TestAppLoadingChangedRefreshesListRowsImmediately(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 
 	// Block every fetch this reload starts so the test can observe the
@@ -2171,6 +2192,8 @@ func TestAppLoadingChangedRefreshesListRowsImmediately(t *testing.T) {
 }
 
 func TestAppCommandLineQuits(t *testing.T) {
+	t.Parallel()
+
 	app, done, _, _ := newTestApp(t, nil)
 
 	sendRune(app.app, ':')
@@ -2187,6 +2210,8 @@ func TestAppCommandLineQuits(t *testing.T) {
 }
 
 func TestAppToastTimerRaceDoesNotClearANewerToast(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	var firstSeq int
@@ -2207,6 +2232,7 @@ func TestAppToastTimerRaceDoesNotClearANewerToast(t *testing.T) {
 }
 
 func TestAppToastClearsAfterItsDuration(t *testing.T) {
+	// Not parallel: overwrites the package-level toastDuration.
 	app, _, _, _ := newTestApp(t, nil)
 
 	old := toastDuration
@@ -2218,6 +2244,8 @@ func TestAppToastClearsAfterItsDuration(t *testing.T) {
 }
 
 func TestAppHelpOpensAndCloses(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendRune(app.app, '?')
@@ -2228,6 +2256,8 @@ func TestAppHelpOpensAndCloses(t *testing.T) {
 }
 
 func TestAppHelpAlsoClosesOnQuestionMark(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendRune(app.app, '?')
@@ -2241,6 +2271,8 @@ func TestAppHelpAlsoClosesOnQuestionMark(t *testing.T) {
 // ID with its short description, so users need not guess what an ID like
 // comment.react does.
 func TestAppHelpShowsActionDescriptions(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	text, _, _, _ := app.buildHelpText(nil, 0)
@@ -2268,6 +2300,8 @@ func TestAppHelpShowsActionDescriptions(t *testing.T) {
 // reverse-video style tag on the current match, no tview regions at all)
 // sidesteps the lazy index entirely, so this must render every row.
 func TestAppHelpSearchFillsViewportOnFirstDraw(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, screen := newTestApp(t, nil)
 
 	sendRune(app.app, '?')
@@ -2301,6 +2335,8 @@ func TestAppHelpSearchFillsViewportOnFirstDraw(t *testing.T) {
 // buildHelpText's raw line number is the row ScrollTo lands on), so the
 // search must also scroll horizontally to bring the match into view.
 func TestAppHelpSearchScrollsToMatchOnNarrowScreen(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, screen := newTestApp(t, nil)
 	screen.SetSize(40, 30)
 
@@ -2355,6 +2391,8 @@ func assertHelpCurrentMatchVisible(t *testing.T, app *App, screen tcell.Simulati
 // Detail/Files/Diff sections buildHelpText renders, giving more than one
 // hit to cycle through with n/N (including wrapping past either end).
 func TestAppHelpSearchHighlightsAndCycles(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, screen := newTestApp(t, nil)
 
 	sendRune(app.app, '?')
@@ -2392,6 +2430,8 @@ func TestAppHelpSearchHighlightsAndCycles(t *testing.T) {
 }
 
 func TestAppHelpSearchInvalidPatternShowsInTitle(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendRune(app.app, '?')
@@ -2411,6 +2451,8 @@ func TestAppHelpSearchInvalidPatternShowsInTitle(t *testing.T) {
 // drifting out of sync with submitCommand's own switch, and checks that
 // the command-line history keys are explained.
 func TestAppHelpListsEveryCommand(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendRune(app.app, '?')
@@ -2428,6 +2470,8 @@ func TestAppHelpListsEveryCommand(t *testing.T) {
 // which are parsed by the store and bound to no key, are discoverable
 // from the help.
 func TestAppHelpExplainsFilterSyntax(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	text, _, _, _ := app.buildHelpText(nil, 0)
@@ -2454,6 +2498,8 @@ func TestAppHelpExplainsFilterSyntax(t *testing.T) {
 // TestAppHelpListsTreeOnlyKeys checks the Files tree keys that bypass the
 // keymap (h, and tview's own K/J) still appear in the help.
 func TestAppHelpListsTreeOnlyKeys(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	text, _, _, _ := app.buildHelpText(nil, 0)
@@ -2466,6 +2512,8 @@ func TestAppHelpListsTreeOnlyKeys(t *testing.T) {
 }
 
 func TestAppHelpListsEveryContextsBindings(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendRune(app.app, '?')
@@ -2491,6 +2539,8 @@ func TestAppHelpListsEveryContextsBindings(t *testing.T) {
 // must still restore focus to the pane help was opened from — proof that
 // closeHelpSearch never consumed App.savedFocus early.
 func TestAppHelpEscInSearchReturnsFocusToHelpView(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendRune(app.app, '?')
@@ -2511,6 +2561,8 @@ func TestAppHelpEscInSearchReturnsFocusToHelpView(t *testing.T) {
 }
 
 func TestAppOverlayForwardsUnboundKeysToItsTextView(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendRune(app.app, '?')
@@ -2536,6 +2588,8 @@ func TestAppOverlayForwardsUnboundKeysToItsTextView(t *testing.T) {
 // unmolested, so a still-native TextView (the Files tab's placeholder,
 // until M2) keeps scrolling on any key gprt does not bind itself.
 func TestAppDetailPaneForwardsGenuinelyUnboundKeys(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendKey(app.app, tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
@@ -2552,6 +2606,8 @@ func TestAppDetailPaneForwardsGenuinelyUnboundKeys(t *testing.T) {
 }
 
 func TestAppDetailPaneBoundKeysStillDispatch(t *testing.T) {
+	t.Parallel()
+
 	// A regression guard for the fix above: an actually-bound key in
 	// ContextDetail (gt) must still be consumed by the router, not
 	// forwarded to the TextView as if it were unbound.
@@ -2567,6 +2623,8 @@ func TestAppDetailPaneBoundKeysStillDispatch(t *testing.T) {
 }
 
 func TestAppCtrlWMovesFocus(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendKey(app.app, tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
@@ -2579,6 +2637,8 @@ func TestAppCtrlWMovesFocus(t *testing.T) {
 }
 
 func TestAppCtrlWoCollapsesList(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 	if !query(app.app, func() bool { return app.listExpanded }) {
 		t.Fatal("list must start expanded")
@@ -2590,6 +2650,8 @@ func TestAppCtrlWoCollapsesList(t *testing.T) {
 }
 
 func TestAppCtrlWhReExpandsACollapsedList(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	// Collapse the list and move focus to the detail column, matching
@@ -2608,6 +2670,8 @@ func TestAppCtrlWhReExpandsACollapsedList(t *testing.T) {
 }
 
 func TestAppGtSwitchesTab(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendKey(app.app, tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
@@ -2620,6 +2684,8 @@ func TestAppGtSwitchesTab(t *testing.T) {
 }
 
 func TestAppRemappedKeyFromConfig(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, map[string]string{"list.down": "<C-n>"})
 	first := query(app.app, app.listView.CurrentID)
 
@@ -2635,6 +2701,8 @@ func TestAppRemappedKeyFromConfig(t *testing.T) {
 // TestAppCtrlPunctuationBindingMatchesBothTerminals: a CSI-u terminal
 // reports Ctrl-] as a ']' rune, a legacy one as KeyCtrlRightSq.
 func TestAppCtrlPunctuationBindingMatchesBothTerminals(t *testing.T) {
+	t.Parallel()
+
 	for name, ev := range map[string]*tcell.EventKey{
 		"csi-u":  tcell.NewEventKey(tcell.KeyRune, ']', tcell.ModCtrl),
 		"legacy": tcell.NewEventKey(tcell.KeyCtrlRightSq, 0, tcell.ModCtrl),
@@ -2648,6 +2716,8 @@ func TestAppCtrlPunctuationBindingMatchesBothTerminals(t *testing.T) {
 }
 
 func TestAppCtrlHAmbiguityBothSwitchTabs(t *testing.T) {
+	t.Parallel()
+
 	t.Run("legacy terminal reports KeyBackspace", func(t *testing.T) {
 		app, _, _, _ := newTestApp(t, nil)
 		sendKey(app.app, tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
@@ -2676,6 +2746,8 @@ func TestAppCtrlHAmbiguityBothSwitchTabs(t *testing.T) {
 }
 
 func TestAppShowErrorFromABackgroundGoroutine(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	done := make(chan struct{})
@@ -2706,6 +2778,8 @@ func TestAppShowErrorFromABackgroundGoroutine(t *testing.T) {
 }
 
 func TestAppOpenBrowserFailureShowsAToast(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	act(app.app, func() {
@@ -2741,6 +2815,8 @@ func TestAppOpenBrowserFailureShowsAToast(t *testing.T) {
 // nil): the user should be told there is nothing to open, not left
 // guessing whether the key was even registered.
 func TestAppOpenBrowserWithPRTabFocusedAndNoPROpenShowsAToast(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendKey(app.app, tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
@@ -2754,6 +2830,8 @@ func TestAppOpenBrowserWithPRTabFocusedAndNoPROpenShowsAToast(t *testing.T) {
 }
 
 func TestAppPersistentErrorMarkerOnStatusBarAndHeaderRow(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 
 	directQuery := gh.BuildSearchQuery(model.SectionKindDirectReview, "", "open")
@@ -2788,6 +2866,8 @@ func TestAppPersistentErrorMarkerOnStatusBarAndHeaderRow(t *testing.T) {
 }
 
 func TestAppSectionWarningsShowHeaderMarkerAndToastOnce(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 
 	directQuery := gh.BuildSearchQuery(model.SectionKindDirectReview, "", "open")
@@ -2823,6 +2903,8 @@ func TestAppSectionWarningsShowHeaderMarkerAndToastOnce(t *testing.T) {
 }
 
 func TestAppMessagesOverlayListsSectionWarnings(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 
 	directQuery := gh.BuildSearchQuery(model.SectionKindDirectReview, "", "open")
@@ -2867,6 +2949,8 @@ func TestAppMessagesOverlayListsSectionWarnings(t *testing.T) {
 // but :messages should list them too, alongside section warnings, the same
 // way it already does for the list.
 func TestAppMessagesOverlayListsDetailWarnings(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := fixtureDetailPR(ref)
@@ -2895,6 +2979,8 @@ func TestAppMessagesOverlayListsDetailWarnings(t *testing.T) {
 }
 
 func TestAppStatusBarHintFollowsFocus(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 	listHint := query(app.app, func() string { return app.statusBar.hint })
 	if !strings.Contains(listHint, "filter") {
@@ -2912,6 +2998,8 @@ func TestAppStatusBarHintFollowsFocus(t *testing.T) {
 }
 
 func TestReviewerSpansBoldTheViewer(t *testing.T) {
+	t.Parallel()
+
 	pr := &model.PullRequest{
 		ReviewRequests: []model.Reviewer{{Login: "alice", Kind: model.ReviewerKindUser}, {Login: "bob", Kind: model.ReviewerKindUser}},
 	}
@@ -2960,6 +3048,8 @@ func detailSelectableIndex(rows []widget.ListRow, id string) int {
 }
 
 func TestAppEnterOpensPRAndShowsDetail(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetPRResult(ref, gh.DetailResult{PR: fixtureDetailPR(ref)})
@@ -2974,6 +3064,8 @@ func TestAppEnterOpensPRAndShowsDetail(t *testing.T) {
 }
 
 func TestAppEnterCollapsesListAndCtrlWhBringsItBack(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetPRResult(ref, gh.DetailResult{PR: fixtureDetailPR(ref)})
@@ -2989,6 +3081,8 @@ func TestAppEnterCollapsesListAndCtrlWhBringsItBack(t *testing.T) {
 }
 
 func TestAppFailedDetailFetchShowsErrorInsteadOfLoadingForever(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetPRError(ref, errors.New("boom"))
@@ -3005,6 +3099,8 @@ func TestAppFailedDetailFetchShowsErrorInsteadOfLoadingForever(t *testing.T) {
 }
 
 func TestAppShowsCachedThenLiveDetail(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetPRResult(ref, gh.DetailResult{PR: fixtureDetailPR(ref)})
@@ -3035,6 +3131,8 @@ func TestAppShowsCachedThenLiveDetail(t *testing.T) {
 }
 
 func TestAppChecksSummaryAndRowsRenderInDetail(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetPRResult(ref, gh.DetailResult{PR: fixtureDetailPR(ref)})
@@ -3048,6 +3146,8 @@ func TestAppChecksSummaryAndRowsRenderInDetail(t *testing.T) {
 }
 
 func TestAppConversationCommentAndEventRenderInDetail(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetPRResult(ref, gh.DetailResult{PR: fixtureDetailPR(ref)})
@@ -3063,6 +3163,8 @@ func TestAppConversationCommentAndEventRenderInDetail(t *testing.T) {
 }
 
 func TestAppJKGMoveWithinDetail(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetPRResult(ref, gh.DetailResult{PR: fixtureDetailPR(ref)})
@@ -3091,6 +3193,8 @@ func TestAppJKGMoveWithinDetail(t *testing.T) {
 }
 
 func TestAppOOpensCheckAndHeaderURLsInBrowser(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := fixtureDetailPR(ref)
@@ -3133,6 +3237,8 @@ func TestAppOOpensCheckAndHeaderURLsInBrowser(t *testing.T) {
 }
 
 func TestAppNarrowingScreenRewrapsDescription(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, screen := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := fixtureDetailPR(ref)
@@ -3160,6 +3266,8 @@ func TestAppNarrowingScreenRewrapsDescription(t *testing.T) {
 }
 
 func TestAppReloadTriggersASecondPullRequestFetch(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetPRResult(ref, gh.DetailResult{PR: fixtureDetailPR(ref)})
@@ -3181,6 +3289,8 @@ func TestAppReloadTriggersASecondPullRequestFetch(t *testing.T) {
 // debounce and needlessly re-open (and briefly re-show as "(cached)") a
 // pull request that is already open and unchanged.
 func TestAppRefreshListDoesNotReopenAnAlreadyOpenPR(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetPRResult(ref, gh.DetailResult{PR: fixtureDetailPR(ref)})
@@ -3220,6 +3330,8 @@ func TestAppRefreshListDoesNotReopenAnAlreadyOpenPR(t *testing.T) {
 // cycle at its very first iteration, so exactly one PullRequest call ever
 // happens no matter how long the fetch is blocked.
 func TestAppOpenPRDoesNotSelfSustainALoopWhileFetchIsSlow(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetPRResult(ref, gh.DetailResult{PR: fixtureDetailPR(ref)})
@@ -3249,6 +3361,8 @@ func TestAppOpenPRDoesNotSelfSustainALoopWhileFetchIsSlow(t *testing.T) {
 // cannot tell "the same PR, re-fetched" from "a completely different PR"
 // on its own.
 func TestAppSwitchingPRResetsDetailCursorToTop(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	refA, refB := fixtureRef(1), fixtureRef(2)
 	fake.SetPRResult(refA, gh.DetailResult{PR: fixtureDetailPR(refA)})
@@ -3286,6 +3400,8 @@ func TestAppSwitchingPRResetsDetailCursorToTop(t *testing.T) {
 }
 
 func TestAppCtrlWhFromDetailReturnsToList(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetPRResult(ref, gh.DetailResult{PR: fixtureDetailPR(ref)})
@@ -3302,6 +3418,8 @@ func TestAppCtrlWhFromDetailReturnsToList(t *testing.T) {
 // the pane being unreadable past its first screen: the description is one
 // selectable block, so j must scroll within it before moving to the next.
 func TestAppPRTabJScrollsLongBody(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, screen := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := fixtureDetailPR(ref)

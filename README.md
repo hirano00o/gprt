@@ -188,6 +188,8 @@ go vet ./...
 golangci-lint run ./...
 ```
 
+Tests in `internal/store` and `internal/ui` start with `t.Parallel()`. A test that overwrites a package-level variable stays serial instead, with a comment naming the variable.
+
 Integration tests that run the real terminal screen against libghostty-vt sit behind the `ghostty` build tag and need Zig 0.17.x and pkg-config:
 
 ```sh

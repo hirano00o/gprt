@@ -19,6 +19,8 @@ import (
 // interrupted chain never got past page 1), losing the previous depth (4)
 // forever.
 func TestApplyFetchResult_RefreshDuringChainPreservesTargetDepth(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -113,6 +115,8 @@ func TestApplyFetchResult_RefreshDuringChainPreservesTargetDepth(t *testing.T) {
 // loadedPages/refreshTargetPages, so the new (correct) account's chain
 // target is not inherited from the wrong account's pagination depth.
 func TestDiscardAllSectionItems_ResetsPageDepth(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	s := newTestStore(t, cfg, newFakeGitHub(), newFakeDispatcher())
 	s.sections[0].loadedPages = 4
@@ -131,6 +135,8 @@ func TestDiscardAllSectionItems_ResetsPageDepth(t *testing.T) {
 // Item 33: a clean chained page beyond page 1 must not erase page 1's
 // warnings from SectionStates.
 func TestSectionStates_WarningsSurviveCleanChainedPage(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -182,6 +188,8 @@ func TestSectionStates_WarningsSurviveCleanChainedPage(t *testing.T) {
 // assigned to lastErr directly: a later, unrelated section success must
 // not silently erase it until the next generation starts.
 func TestRecoverGoroutine_PanicErrorSurvivesUntilNextGeneration(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()

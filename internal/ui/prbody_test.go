@@ -13,6 +13,8 @@ import (
 )
 
 func TestEditPRBodyOpensComposerPrefilledWithBody(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := editablePR(ref)
@@ -36,6 +38,8 @@ func TestEditPRBodyOpensComposerPrefilledWithBody(t *testing.T) {
 }
 
 func TestEditPRBodyRefusedWhenViewerCannotUpdate(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := editablePR(ref)
@@ -52,6 +56,8 @@ func TestEditPRBodyRefusedWhenViewerCannotUpdate(t *testing.T) {
 }
 
 func TestEditPRBodySendCallsUpdatePullRequestMetaWithBodyOnly(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := editablePR(ref)
@@ -84,6 +90,8 @@ func TestEditPRBodySendCallsUpdatePullRequestMetaWithBodyOnly(t *testing.T) {
 // clear a pull request's description — an empty body is a legitimate,
 // intentional state, unlike an empty general comment.
 func TestEditPRBodyCanBeEmptied(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := editablePR(ref)
@@ -108,6 +116,8 @@ func TestEditPRBodyCanBeEmptied(t *testing.T) {
 }
 
 func TestDeletePRBodyIsANoOpToast(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, editablePR(ref))

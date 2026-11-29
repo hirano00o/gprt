@@ -25,6 +25,8 @@ func openPRWithFullState(t *testing.T, s *Store, gitHub *fakeGitHub, disp *fakeD
 }
 
 func TestUpdatePullRequestMeta_NoPullRequestOpen_EmitsError(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newTestStore(t, config.Default(), gitHub, disp)
@@ -39,6 +41,8 @@ func TestUpdatePullRequestMeta_NoPullRequestOpen_EmitsError(t *testing.T) {
 }
 
 func TestUpdatePullRequestMeta_Success_AppliesAndRefreshesList(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newTestStore(t, config.Default(), gitHub, disp)
@@ -81,6 +85,8 @@ func TestUpdatePullRequestMeta_Success_AppliesAndRefreshesList(t *testing.T) {
 }
 
 func TestSetReviewers_Success_AppliesReviewRequests(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newTestStore(t, config.Default(), gitHub, disp)
@@ -120,6 +126,8 @@ func TestSetReviewers_Success_AppliesReviewRequests(t *testing.T) {
 // that internal normalization, since a fake substituted for GitHub in a
 // test (or any other implementation) has no obligation to apply it.
 func TestSetReviewers_NilSlices_PassesEmptyArraysToGitHub(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newTestStore(t, config.Default(), gitHub, disp)
@@ -144,6 +152,8 @@ func TestSetReviewers_NilSlices_PassesEmptyArraysToGitHub(t *testing.T) {
 }
 
 func TestSetDraft_ToDraft_CallsConvertToDraft(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newTestStore(t, config.Default(), gitHub, disp)
@@ -178,6 +188,8 @@ func TestSetDraft_ToDraft_CallsConvertToDraft(t *testing.T) {
 }
 
 func TestSetDraft_ToReady_CallsMarkReadyForReview(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newTestStore(t, config.Default(), gitHub, disp)
@@ -209,6 +221,8 @@ func TestSetDraft_ToReady_CallsMarkReadyForReview(t *testing.T) {
 }
 
 func TestMerge_Success_AppliesResultAndRefreshesList(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newTestStore(t, config.Default(), gitHub, disp)
@@ -251,6 +265,8 @@ func TestMerge_Success_AppliesResultAndRefreshesList(t *testing.T) {
 }
 
 func TestMerge_RefusesLocallyWhenNotOpen(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newTestStore(t, config.Default(), gitHub, disp)
@@ -274,6 +290,8 @@ func TestMerge_RefusesLocallyWhenNotOpen(t *testing.T) {
 }
 
 func TestClose_Success(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newTestStore(t, config.Default(), gitHub, disp)
@@ -302,6 +320,8 @@ func TestClose_Success(t *testing.T) {
 }
 
 func TestReopen_Success(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newTestStore(t, config.Default(), gitHub, disp)

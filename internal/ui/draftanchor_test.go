@@ -7,6 +7,8 @@ import (
 )
 
 func TestFormatLineAnchor(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name            string
 		path            string
@@ -28,6 +30,8 @@ func TestFormatLineAnchor(t *testing.T) {
 }
 
 func TestParseLineAnchor(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name                string
 		anchor              string
@@ -62,6 +66,8 @@ func TestParseLineAnchor(t *testing.T) {
 }
 
 func TestFormatThenParseLineAnchorRoundTrips(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		path            string
 		side            model.DiffSide

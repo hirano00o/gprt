@@ -14,6 +14,8 @@ import (
 )
 
 func TestEditReviewersRemoveExistingReviewer(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, editablePR(ref)) // ReviewRequests: [{ID: U_bob, Login: bob}]
@@ -48,6 +50,7 @@ func TestEditReviewersRemoveExistingReviewer(t *testing.T) {
 }
 
 func TestEditReviewersAddTeamViaDebouncedSearch(t *testing.T) {
+	// Not parallel: overwrites the package-level editReviewersSearchDebounce.
 	old := editReviewersSearchDebounce
 	editReviewersSearchDebounce = 10 * time.Millisecond
 	t.Cleanup(func() { editReviewersSearchDebounce = old })
@@ -92,6 +95,8 @@ func TestEditReviewersAddTeamViaDebouncedSearch(t *testing.T) {
 // unlike a team, this needs no search debounce at all, since the
 // candidate list is filtered locally.
 func TestEditReviewersAddNewIndividualUser(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetMentionableUsers(ref.Repo, []model.User{{ID: "U_carol", Login: "carol"}})
@@ -145,6 +150,8 @@ func containsString(s []string, v string) bool {
 // outright, so sending only a partial one would silently clear the other
 // (docs/DESIGN.md's mutation-sequence table, "Edit PR" row).
 func TestEditReviewersSendsCompleteUserAndTeamSetsWhenMixed(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetMentionableUsers(ref.Repo, []model.User{{ID: "U_carol", Login: "carol"}})
@@ -190,6 +197,8 @@ func TestEditReviewersSendsCompleteUserAndTeamSetsWhenMixed(t *testing.T) {
 }
 
 func TestEditReviewersEscDiscardsWithinOverlayOnly(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, editablePR(ref))
@@ -218,6 +227,8 @@ func TestEditReviewersEscDiscardsWithinOverlayOnly(t *testing.T) {
 // toggleCurrentEditReviewer against state a leading Esc may have already
 // torn down.
 func TestEditReviewersAltKeyDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, editablePR(ref))
@@ -250,6 +261,8 @@ func lastEditReviewersRowText(app *App) string {
 // wired up, the overlay would never repaint once the fetch completed after
 // it was already open.
 func TestEditReviewersShowsLoadingUntilMentionableUsersResolve(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	block := make(chan struct{})

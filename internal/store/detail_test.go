@@ -37,6 +37,8 @@ func newDetailTestStore(t *testing.T, gitHub *fakeGitHub, disp *fakeDispatcher) 
 }
 
 func TestOpenPR_CacheFirstThenNetworkReplaces(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -81,6 +83,8 @@ func TestOpenPR_CacheFirstThenNetworkReplaces(t *testing.T) {
 }
 
 func TestOpenPR_GenerationDropOnRapidSwitch(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -113,6 +117,8 @@ func TestOpenPR_GenerationDropOnRapidSwitch(t *testing.T) {
 }
 
 func TestRefreshPR_ErrorKeepsPreviousDataAndSetsErr(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -156,6 +162,8 @@ func TestRefreshPR_ErrorKeepsPreviousDataAndSetsErr(t *testing.T) {
 }
 
 func TestClosePR_CancelsInFlightFetchSilently(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -202,6 +210,8 @@ func TestClosePR_CancelsInFlightFetchSilently(t *testing.T) {
 }
 
 func TestStartAutoRefresh_AlsoRefreshesCurrentPR(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -235,6 +245,8 @@ func TestStartAutoRefresh_AlsoRefreshesCurrentPR(t *testing.T) {
 }
 
 func TestReloadPR_InvalidatesPRCache(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -266,6 +278,8 @@ func TestReloadPR_InvalidatesPRCache(t *testing.T) {
 }
 
 func TestReload_AlsoReloadsCurrentPR(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -287,6 +301,8 @@ func TestReload_AlsoReloadsCurrentPR(t *testing.T) {
 }
 
 func TestOpenPR_NoCurrentPR_AccessorsReportNone(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -308,6 +324,8 @@ func TestOpenPR_NoCurrentPR_AccessorsReportNone(t *testing.T) {
 }
 
 func TestOpenPR_ResetsFetchedAtOnSwitch(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -338,6 +356,8 @@ func TestOpenPR_ResetsFetchedAtOnSwitch(t *testing.T) {
 }
 
 func TestClosePR_ResetsFetchedAt(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -360,6 +380,8 @@ func TestClosePR_ResetsFetchedAt(t *testing.T) {
 }
 
 func TestOpenPR_StaleResetWhenSwitchingToUncachedPR(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -411,6 +433,8 @@ func TestOpenPR_StaleResetWhenSwitchingToUncachedPR(t *testing.T) {
 }
 
 func TestClosePR_EmitsLoadingChangedWhenFetchWasInFlight(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -448,6 +472,8 @@ func TestClosePR_EmitsLoadingChangedWhenFetchWasInFlight(t *testing.T) {
 }
 
 func TestApplyViewerResult_RefreshesOpenPRWhenViewerBecomesKnown(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -473,6 +499,8 @@ func TestApplyViewerResult_RefreshesOpenPRWhenViewerBecomesKnown(t *testing.T) {
 }
 
 func TestApplyViewerResult_MismatchReloadsOpenPR(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -511,6 +539,8 @@ func TestApplyViewerResult_MismatchReloadsOpenPR(t *testing.T) {
 }
 
 func TestStop_AlsoCancelsDetailFetchSilently(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -548,6 +578,8 @@ func TestStop_AlsoCancelsDetailFetchSilently(t *testing.T) {
 }
 
 func TestFetchDetail_EmitsEventLoadingChangedAlongsideEventPRLoadingChanged(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -577,6 +609,8 @@ func TestFetchDetail_EmitsEventLoadingChangedAlongsideEventPRLoadingChanged(t *t
 }
 
 func TestOpenPR_ClearsLastErrorFromPreviousPR(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -608,6 +642,8 @@ func TestOpenPR_ClearsLastErrorFromPreviousPR(t *testing.T) {
 }
 
 func TestReloadPR_EmitsEventPRChangedWhenMarkingStale(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -649,6 +685,8 @@ func TestReloadPR_EmitsEventPRChangedWhenMarkingStale(t *testing.T) {
 }
 
 func TestApplyViewerResult_RestartsInFlightDetailFetchWhenViewerBecomesKnown(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()

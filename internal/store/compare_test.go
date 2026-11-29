@@ -12,6 +12,8 @@ import (
 )
 
 func TestStore_CompareBranches_AppliesResultAndCallsFn(t *testing.T) {
+	t.Parallel()
+
 	fake := newFakeGitHub()
 	want := gh.CompareResult{Files: []model.ChangedFile{{Path: "a.go", Status: model.FileStatusModified}}}
 	fake.setCompareFilesFunc(func(context.Context, model.RepoRef, string, string) (gh.CompareResult, error) {
@@ -46,6 +48,8 @@ func TestStore_CompareBranches_AppliesResultAndCallsFn(t *testing.T) {
 }
 
 func TestStore_CompareBranches_StaleAnswerDropped(t *testing.T) {
+	t.Parallel()
+
 	fake := newFakeGitHub()
 	started := make(chan struct{})
 	release := make(chan struct{})
@@ -89,6 +93,8 @@ func TestStore_CompareBranches_StaleAnswerDropped(t *testing.T) {
 }
 
 func TestStore_CompareBranches_Error(t *testing.T) {
+	t.Parallel()
+
 	fake := newFakeGitHub()
 	wantErr := errors.New("boom")
 	fake.setCompareFilesFunc(func(context.Context, model.RepoRef, string, string) (gh.CompareResult, error) {
@@ -112,6 +118,8 @@ func TestStore_CompareBranches_Error(t *testing.T) {
 }
 
 func TestStore_CompareBranches_NilFn_DoesNotPanic(t *testing.T) {
+	t.Parallel()
+
 	fake := newFakeGitHub()
 	fake.setCompareFilesFunc(func(context.Context, model.RepoRef, string, string) (gh.CompareResult, error) {
 		return gh.CompareResult{Files: []model.ChangedFile{{Path: "a.go"}}}, nil

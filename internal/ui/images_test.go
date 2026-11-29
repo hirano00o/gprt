@@ -117,6 +117,8 @@ func testPixels(w, h, natural int) inlineimg.Image {
 func discardLogger() *slog.Logger { return slog.New(slog.DiscardHandler) }
 
 func TestImageBackend_EnabledOnlyWhenConfiguredAndTheScreenHasATty(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name     string
 		protocol string
@@ -152,6 +154,8 @@ func TestImageBackend_EnabledOnlyWhenConfiguredAndTheScreenHasATty(t *testing.T)
 // inside tmux) on a terminal with fewer colours; the cells would show
 // nothing or another image, so the text placeholder must stay.
 func TestImageBackend_NeedsA256ColourPalette(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name   string
 		colors int
@@ -188,6 +192,8 @@ type noColorScreen struct{ tcell.Screen }
 func (noColorScreen) Colors() int { return 0 }
 
 func TestImageSubject_MapsStoreStatesToWidgetResults(t *testing.T) {
+	t.Parallel()
+
 	const src = "https://e.com/a.png"
 	st := &fakeImageStore{states: map[string]store.ImageState{
 		"loading|" + src: {Status: store.ImageLoading},
@@ -216,6 +222,8 @@ func TestImageSubject_MapsStoreStatesToWidgetResults(t *testing.T) {
 }
 
 func TestImageSubject_DisabledNeverConsultsTheStore(t *testing.T) {
+	t.Parallel()
+
 	st := &fakeImageStore{}
 	b := newImageBackend(st, "none", kittyEnv, discardLogger())
 	b.beforeDraw(newTestScreen(t, newFakeTty()))
@@ -229,6 +237,8 @@ func TestImageSubject_DisabledNeverConsultsTheStore(t *testing.T) {
 }
 
 func TestImageBackend_CellSizeFromTheTtyWithFallback(t *testing.T) {
+	t.Parallel()
+
 	st := &fakeImageStore{states: map[string]store.ImageState{
 		"s|a": {Status: store.ImageLoaded, Image: testPixels(800, 400, 800)},
 	}}
@@ -254,6 +264,8 @@ func TestImageBackend_CellSizeFromTheTtyWithFallback(t *testing.T) {
 }
 
 func TestImageBackend_FlushWritesQueuedImagesOnceAndCleanupDeletesThem(t *testing.T) {
+	t.Parallel()
+
 	tty := newFakeTty()
 	screen := newTestScreen(t, tty)
 	st := &fakeImageStore{states: map[string]store.ImageState{
@@ -288,6 +300,8 @@ func TestImageBackend_FlushWritesQueuedImagesOnceAndCleanupDeletesThem(t *testin
 }
 
 func TestImageBackend_DisabledFlushAndCleanupWriteNothing(t *testing.T) {
+	t.Parallel()
+
 	tty := newFakeTty()
 	screen := newTestScreen(t, tty)
 	b := newImageBackend(&fakeImageStore{}, "none", kittyEnv, discardLogger())
@@ -315,6 +329,8 @@ func (readySource) Image(string, int, int) widget.ImageResult {
 }
 
 func TestBlocksUseTheirOwnNodeIDAsImageSubject(t *testing.T) {
+	t.Parallel()
+
 	const img = "![x](https://e.com/a.png)"
 	pr := &model.PullRequest{
 		ID:   "PR_1",
@@ -340,6 +356,8 @@ func TestBlocksUseTheirOwnNodeIDAsImageSubject(t *testing.T) {
 }
 
 func TestBlocksWithoutImageSourcesKeepTextPlaceholders(t *testing.T) {
+	t.Parallel()
+
 	pr := &model.PullRequest{ID: "PR_1", Body: "![x](https://e.com/a.png)"}
 	if got := blockText(descriptionBlock(pr, nil), 40); !strings.Contains(got, "[image: x]") {
 		t.Errorf("description = %q, want the text placeholder", got)
@@ -382,6 +400,8 @@ func imagePRFixture(fake *fakeGitHub) model.PRRef {
 }
 
 func TestAppDrawsImagesAndKeepsTheCursorAndCleansUpOnQuit(t *testing.T) {
+	t.Parallel()
+
 	gate := make(chan struct{})
 	tty := newFakeTty()
 	app, done, fake, _ := newTestAppWith(t, nil, testAppOpts{
@@ -430,6 +450,8 @@ func TestAppDrawsImagesAndKeepsTheCursorAndCleansUpOnQuit(t *testing.T) {
 }
 
 func TestAppKeepsTextPlaceholdersWhenImagesAreOff(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name   string
 		config func(*config.Config)

@@ -73,6 +73,8 @@ func focusPRBlock(app *App, id string) {
 // all eight reactions listed and a toggle sending AddReaction for the
 // chosen content while leaving the picker open.
 func TestReactionPickerOnPRBodyOpensForPRSubject(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := reactablePR(ref)
@@ -103,6 +105,8 @@ func TestReactionPickerOnPRBodyOpensForPRSubject(t *testing.T) {
 // TestReactionPickerOnIssueCommentOpensForItsSubject covers "a" on an
 // issue-comment timeline block.
 func TestReactionPickerOnIssueCommentOpensForItsSubject(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := reactablePR(ref)
@@ -119,6 +123,8 @@ func TestReactionPickerOnIssueCommentOpensForItsSubject(t *testing.T) {
 // TestReactionPickerOnReviewOpensForItsSubject covers "a" on a review
 // timeline block.
 func TestReactionPickerOnReviewOpensForItsSubject(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := reactablePR(ref)
@@ -135,6 +141,8 @@ func TestReactionPickerOnReviewOpensForItsSubject(t *testing.T) {
 // TestReactionPickerOnHeaderBlockIsANoOp covers "a" on the header block
 // (not a reactable subject): no picker, no toast, no panic.
 func TestReactionPickerOnHeaderBlockIsANoOp(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, reactablePR(ref))
@@ -152,6 +160,8 @@ func TestReactionPickerOnHeaderBlockIsANoOp(t *testing.T) {
 // anything is open: Ctrl-w l moves focus into the detail column
 // regardless of whether a pull request has been opened.
 func TestReactionPickerWithNoPullRequestOpenToasts(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendKey(app.app, tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
@@ -168,6 +178,8 @@ func TestReactionPickerWithNoPullRequestOpenToasts(t *testing.T) {
 // TestReactionPickerViewerCanReactFalseShowsToast covers
 // PullRequest.ViewerCanReact gating the picker across every subject kind.
 func TestReactionPickerViewerCanReactFalseShowsToast(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := fixtureDetailPR(ref) // ViewerCanReact defaults false
@@ -184,6 +196,8 @@ func TestReactionPickerViewerCanReactFalseShowsToast(t *testing.T) {
 // TestReactionPickerOnDiffThreadSingleCommentOpensDirectly covers "a" on a
 // diff thread row with exactly one comment.
 func TestReactionPickerOnDiffThreadSingleCommentOpensDirectly(t *testing.T) {
+	t.Parallel()
+
 	app, _, _ := openFilesTabWithReactionThreads(t)
 	moveDiffCursorToThread(t, app, "t-single")
 
@@ -199,6 +213,8 @@ func TestReactionPickerOnDiffThreadSingleCommentOpensDirectly(t *testing.T) {
 // them (no ownership filtering — RC_other, not the viewer's own, is
 // listed too), and choosing one opens the picker for it.
 func TestReactionPickerOnDiffThreadSeveralCommentsShowsChoiceMenu(t *testing.T) {
+	t.Parallel()
+
 	app, _, _ := openFilesTabWithReactionThreads(t)
 	moveDiffCursorToThread(t, app, "t-multi")
 
@@ -218,6 +234,8 @@ func TestReactionPickerOnDiffThreadSeveralCommentsShowsChoiceMenu(t *testing.T) 
 
 // TestReactionPickerOnDiffOffThreadRowToasts covers "a" off a thread row.
 func TestReactionPickerOnDiffOffThreadRowToasts(t *testing.T) {
+	t.Parallel()
+
 	app, _, _ := openFilesTabWithReactionThreads(t)
 	act(app.app, func() { moveToLastDiffLine(app) })
 
@@ -231,6 +249,8 @@ func TestReactionPickerOnDiffOffThreadRowToasts(t *testing.T) {
 // TestReactionPickerEnterCallsRemoveReactionWhenAlreadyReacted covers
 // toggling a reaction the viewer has already added.
 func TestReactionPickerEnterCallsRemoveReactionWhenAlreadyReacted(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := reactablePR(ref)
@@ -254,6 +274,8 @@ func TestReactionPickerEnterCallsRemoveReactionWhenAlreadyReacted(t *testing.T) 
 // TestReactionPickerDisabledWhileMutating covers the picker refusing to
 // toggle (with a toast, the picker left open) while Store.Mutating().
 func TestReactionPickerDisabledWhileMutating(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, reactablePR(ref))
@@ -277,6 +299,8 @@ func TestReactionPickerDisabledWhileMutating(t *testing.T) {
 
 // TestReactionPickerQClosesPicker covers "q" closing the overlay.
 func TestReactionPickerQClosesPicker(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, reactablePR(ref))
@@ -290,6 +314,8 @@ func TestReactionPickerQClosesPicker(t *testing.T) {
 
 // TestReactionPickerEscClosesPicker covers "Esc" closing the overlay.
 func TestReactionPickerEscClosesPicker(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, reactablePR(ref))
@@ -303,6 +329,8 @@ func TestReactionPickerEscClosesPicker(t *testing.T) {
 
 // TestReactionPickerJKMoveSelection covers the picker's own j/k router.
 func TestReactionPickerJKMoveSelection(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, reactablePR(ref))
@@ -323,6 +351,8 @@ func TestReactionPickerJKMoveSelection(t *testing.T) {
 // TestReactionPickerRerendersOnEventPRChanged covers the picker's rows
 // reflecting an updated reaction count once EventPRChanged fires.
 func TestReactionPickerRerendersOnEventPRChanged(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, reactablePR(ref))
@@ -345,6 +375,8 @@ func TestReactionPickerRerendersOnEventPRChanged(t *testing.T) {
 // itself once its own subject is no longer found on the current pull
 // request (for example a background refresh landing without it).
 func TestReactionPickerClosesWhenSubjectDisappears(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, reactablePR(ref))
@@ -364,6 +396,8 @@ func TestReactionPickerClosesWhenSubjectDisappears(t *testing.T) {
 // TestReactionPickerAltKeyDoesNotPanic mirrors
 // TestPendingListAltKeyDoesNotPanic (reviewui_test.go) for routeReactionKey.
 func TestReactionPickerAltKeyDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, reactablePR(ref))

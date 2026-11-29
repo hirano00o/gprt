@@ -11,6 +11,8 @@ import (
 )
 
 func TestCreatePullRequest_Success_EmitsCreatedEventAndRefreshesList(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newTestStore(t, config.Default(), gitHub, disp)
@@ -53,6 +55,8 @@ func TestCreatePullRequest_Success_EmitsCreatedEventAndRefreshesList(t *testing.
 }
 
 func TestCreatePullRequest_ReviewerFailure_StillEmitsCreatedEvent(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newTestStore(t, config.Default(), gitHub, disp)
@@ -94,6 +98,8 @@ func TestCreatePullRequest_ReviewerFailure_StillEmitsCreatedEvent(t *testing.T) 
 }
 
 func TestCreatePullRequest_CreateFailure_NoEventEmitted(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newTestStore(t, config.Default(), gitHub, disp)

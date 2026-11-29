@@ -1353,6 +1353,8 @@ func newTestStore(t *testing.T, cfg config.Config, gitHub *fakeGitHub, disp *fak
 // to the same host every other RepoRef in this Store's data was built
 // against, without the UI reaching into Deps itself.
 func TestStore_Host(t *testing.T) {
+	t.Parallel()
+
 	s := newTestStore(t, config.Default(), newFakeGitHub(), newFakeDispatcher())
 	if got := s.Host(); got != "example.com" {
 		t.Errorf("Host() = %q, want %q", got, "example.com")
@@ -1360,6 +1362,8 @@ func TestStore_Host(t *testing.T) {
 }
 
 func TestSections_BuiltinsThenCustom(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	cfg.List.Sections = []config.Section{{Name: "Backend", Query: "org:acme label:backend"}}
 
@@ -1391,6 +1395,8 @@ func TestSections_BuiltinsThenCustom(t *testing.T) {
 }
 
 func TestSections_QueriesUseConfiguredState(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	cfg.List.State = "closed"
 
@@ -1404,6 +1410,8 @@ func TestSections_QueriesUseConfiguredState(t *testing.T) {
 }
 
 func TestSetFilter_StateTriggersReloadWithNewQuery(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default() // state: open
 
 	gitHub := newFakeGitHub()
@@ -1444,6 +1452,8 @@ func TestSetFilter_StateTriggersReloadWithNewQuery(t *testing.T) {
 }
 
 func TestSetFilter_NonStateQualifierDoesNotReload(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()

@@ -58,6 +58,8 @@ func composerText(app *App) string { return app.composerEditor.Text() }
 func composerOpen(app *App) bool { return app.composerEditor != nil }
 
 func TestComposerCOpensWithFocus(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 
@@ -72,6 +74,8 @@ func TestComposerCOpensWithFocus(t *testing.T) {
 }
 
 func TestComposerTypingInsertModeAndEsc(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 	sendRune(app.app, 'c')
@@ -89,6 +93,8 @@ func TestComposerTypingInsertModeAndEsc(t *testing.T) {
 }
 
 func TestComposerDDAndUndo(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 	sendRune(app.app, 'c')
@@ -116,6 +122,8 @@ func TestComposerDDAndUndo(t *testing.T) {
 }
 
 func TestComposerColonQKeepsDraftAndReopeningRestoresIt(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 	sendRune(app.app, 'c')
@@ -137,6 +145,8 @@ func TestComposerColonQKeepsDraftAndReopeningRestoresIt(t *testing.T) {
 }
 
 func TestComposerColonQBangDiscardsDraft(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 	sendRune(app.app, 'c')
@@ -159,6 +169,8 @@ func TestComposerColonQBangDiscardsDraft(t *testing.T) {
 }
 
 func TestComposerCtrlSAddsCommentAndClosesImmediately(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 	sendRune(app.app, 'c')
@@ -180,6 +192,8 @@ func TestComposerCtrlSAddsCommentAndClosesImmediately(t *testing.T) {
 }
 
 func TestComposerSendRefusedWhileMutating(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 
@@ -209,6 +223,8 @@ func TestComposerSendRefusedWhileMutating(t *testing.T) {
 }
 
 func TestComposerSendWithUnloadedDetailKeepsComposerAndText(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	block := make(chan struct{})
@@ -247,6 +263,8 @@ func TestComposerSendWithUnloadedDetailKeepsComposerAndText(t *testing.T) {
 }
 
 func TestComposerMutationFailureResavesDraftAndToasts(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetAddCommentError(errors.New("network unreachable"))
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
@@ -277,6 +295,8 @@ func TestComposerMutationFailureResavesDraftAndToasts(t *testing.T) {
 // into: onMutationChanged must merge the failed text into the live
 // editor instead of only writing the draft file underneath it.
 func TestComposerFailedSendMergesTextIntoReopenedComposerForSameTarget(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetAddCommentError(errors.New("network unreachable"))
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
@@ -318,6 +338,8 @@ func TestComposerFailedSendMergesTextIntoReopenedComposerForSameTarget(t *testin
 // key off Store.MutationError() (mutation-specific) instead, or a
 // perfectly successful send would be reported as a failure.
 func TestComposerMutationSuccessNotMaskedByStandingSectionError(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 
@@ -342,6 +364,8 @@ func TestComposerMutationSuccessNotMaskedByStandingSectionError(t *testing.T) {
 }
 
 func TestComposerEditOwnCommentPrefillsAndColonWCallsEditComment(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, ownCommentPR(ref))
@@ -371,6 +395,8 @@ func TestComposerEditOwnCommentPrefillsAndColonWCallsEditComment(t *testing.T) {
 // this must not itself create a draft file, since nothing was actually
 // edited.
 func TestComposerEditWithoutTypingLeavesNoDraft(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, ownCommentPR(ref))
@@ -391,6 +417,8 @@ func TestComposerEditWithoutTypingLeavesNoDraft(t *testing.T) {
 }
 
 func TestComposerEOnOthersCommentToastsInsteadOfOpening(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1))) // author "dave", not the viewer
 	focusCommentBlock(app)
@@ -403,6 +431,8 @@ func TestComposerEOnOthersCommentToastsInsteadOfOpening(t *testing.T) {
 }
 
 func TestComposerDeleteWithConfirmCallsDeleteComment(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, ownCommentPR(ref))
@@ -422,6 +452,8 @@ func TestComposerDeleteWithConfirmCallsDeleteComment(t *testing.T) {
 }
 
 func TestComposerMentionPopupListsParticipantsAndTabInserts(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1))) // has an issue comment by "dave"
 	sendRune(app.app, 'c')
@@ -438,6 +470,8 @@ func TestComposerMentionPopupListsParticipantsAndTabInserts(t *testing.T) {
 }
 
 func TestComposerExternalEditorRunsScriptAndUpdatesText(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 
@@ -474,6 +508,8 @@ func TestComposerExternalEditorRunsScriptAndUpdatesText(t *testing.T) {
 // followed by a second, spurious 'x' deleting the character before that
 // too.
 func TestComposerAltRuneDoesNotDoubleProcess(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 	sendRune(app.app, 'c')
@@ -494,6 +530,8 @@ func TestComposerAltRuneDoesNotDoubleProcess(t *testing.T) {
 // before the cursor) unreachable in insert mode — the one mode vim users
 // actually expect it to work in.
 func TestComposerCtrlWInInsertModeForwardsToTextArea(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 	sendRune(app.app, 'c')
@@ -518,6 +556,8 @@ func TestComposerCtrlWInInsertModeForwardsToTextArea(t *testing.T) {
 // original target's key) rather than risk a later Send posting to
 // whichever pull request happens to be open by then.
 func TestComposerClosesWhenPRChangesAndPreservesDraftUnderOriginalTarget(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref1 := fixtureRef(1)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(ref1))
@@ -551,6 +591,8 @@ func TestComposerClosesWhenPRChangesAndPreservesDraftUnderOriginalTarget(t *test
 // composerTarget directly), so a Send can never reach the store for a
 // pull request other than the one the composer was actually opened for.
 func TestComposerSendRefusesWhenTargetPRIsNoLongerCurrent(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 	sendRune(app.app, 'c')
@@ -580,6 +622,8 @@ func TestComposerSendRefusesWhenTargetPRIsNoLongerCurrent(t *testing.T) {
 // composer afterward would otherwise be misread as that chord's own
 // continuation.
 func TestComposerStrayCtrlWChordDoesNotEatNextKeyAfterCtrlC(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 
@@ -623,6 +667,8 @@ func TestComposerStrayCtrlWChordDoesNotEatNextKeyAfterCtrlC(t *testing.T) {
 // that target must toast the failure, not just log it at Warn where the
 // user would never see it.
 func TestComposerDraftLoadFailureToasts(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(ref))
@@ -656,6 +702,8 @@ func TestComposerDraftLoadFailureToasts(t *testing.T) {
 // toast, a stale draft could resurrect text that was already posted
 // successfully, with no visible warning that it happened.
 func TestComposerDraftDeleteFailureAfterSendToasts(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(ref))
@@ -703,6 +751,8 @@ func TestComposerDraftDeleteFailureAfterSendToasts(t *testing.T) {
 }
 
 func TestCtrlCWhileMutatingStacksOverHelpAndCancelReturnsToIt(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 
@@ -731,6 +781,8 @@ func TestCtrlCWhileMutatingStacksOverHelpAndCancelReturnsToIt(t *testing.T) {
 }
 
 func TestComposerCtrlWJKMoveFocus(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 	sendRune(app.app, 'c')
@@ -746,6 +798,8 @@ func TestComposerCtrlWJKMoveFocus(t *testing.T) {
 }
 
 func TestCtrlCWhileMutatingAsksForConfirmation(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 
@@ -772,6 +826,8 @@ func TestCtrlCWhileMutatingAsksForConfirmation(t *testing.T) {
 // quitWithConfirmIfMutating entirely — Ctrl-C was the only quit path that
 // asked for confirmation while a mutation was in flight.
 func TestQKeyWhileMutatingAsksForConfirmation(t *testing.T) {
+	t.Parallel()
+
 	app, done, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 
@@ -796,6 +852,8 @@ func TestQKeyWhileMutatingAsksForConfirmation(t *testing.T) {
 // TestColonQWhileMutatingAsksForConfirmation covers the ":q"/":quit"
 // command line, which also dispatched straight to App.quit().
 func TestColonQWhileMutatingAsksForConfirmation(t *testing.T) {
+	t.Parallel()
+
 	app, done, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 
@@ -820,6 +878,8 @@ func TestColonQWhileMutatingAsksForConfirmation(t *testing.T) {
 }
 
 func TestComposerDraftCountShowsInStatusBar(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 
@@ -847,6 +907,8 @@ func TestComposerDraftCountShowsInStatusBar(t *testing.T) {
 // first, then the repository's mentionable users, with a repeat of an
 // already-listed participant (carol) skipped rather than duplicated.
 func TestMentionCandidatesMergesRepositoryUsersAfterParticipantsDeduped(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := fixtureDetailPR(ref)
@@ -883,6 +945,8 @@ func TestMentionCandidatesMergesRepositoryUsersAfterParticipantsDeduped(t *testi
 // fetch resolves, as a single candidate — not a second, duplicate entry —
 // still in its original participant-priority position.
 func TestMentionCandidatesBackfillsNameFromMentionableUsers(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := fixtureDetailPR(ref)
@@ -911,6 +975,8 @@ func TestMentionCandidatesBackfillsNameFromMentionableUsers(t *testing.T) {
 // "hirano00o" (F5 / docs/DESIGN.md: sahilm/fuzzy-based completion) — a
 // plain prefix match alone would reject this.
 func TestMentionCandidatesFuzzyMatchesSubsequences(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetMentionableUsers(ref.Repo, []model.User{{Login: "hirano00o"}})
@@ -926,6 +992,8 @@ func TestMentionCandidatesFuzzyMatchesSubsequences(t *testing.T) {
 // TestMentionCandidatesFuzzyMatchIsCaseInsensitive covers an uppercase
 // query still matching a lowercase login.
 func TestMentionCandidatesFuzzyMatchIsCaseInsensitive(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetMentionableUsers(ref.Repo, []model.User{{Login: "hirano00o"}})
@@ -942,6 +1010,8 @@ func TestMentionCandidatesFuzzyMatchIsCaseInsensitive(t *testing.T) {
 // login starts with the query ranking ahead of one where the query only
 // appears as a scattered subsequence.
 func TestMentionCandidatesFuzzyRanksExactPrefixFirst(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetMentionableUsers(ref.Repo, []model.User{{Login: "malice"}})
@@ -971,6 +1041,8 @@ func TestMentionCandidatesFuzzyRanksExactPrefixFirst(t *testing.T) {
 // returns nil): mentionCandidates must not panic and returns just the
 // PR-derived participants.
 func TestMentionCandidatesHandlesNilMentionableUsers(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 
