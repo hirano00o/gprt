@@ -317,10 +317,17 @@ func (s *Store) Refresh() {
 // multi-page depth, the way a plain Refresh does: Reload is a deliberate,
 // full reset, not a "keep everything, just re-verify it" refresh.
 func (s *Store) Reload() {
+	s.reloadList()
+	s.ReloadPR()
+}
+
+// reloadList is Reload's list half: it discards the search cache and
+// re-fetches page 1 of every section from the network, leaving the open
+// pull request untouched.
+func (s *Store) reloadList() {
 	s.invalidateSearchCache()
 	s.markSectionsStale()
 	s.startList(false)
-	s.ReloadPR()
 }
 
 // invalidateSearchCache removes every cached search/list entry for the

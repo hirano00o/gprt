@@ -1131,16 +1131,20 @@ func (dv *DiffView) ensureVisible() {
 	if height <= 0 {
 		return
 	}
-	for dv.offset < cursorRow {
-		lines := 0
-		for i := dv.offset; i <= cursorRow; i++ {
-			lines += dv.rows[i].displayLines(height)
+	// Walk up from the cursor row while the rows above still fit: the first
+	// row that does is the smallest offset showing the whole cursor row, and
+	// stopping at the current offset keeps a visible cursor from scrolling.
+	lines := dv.rows[cursorRow].displayLines(height)
+	top := cursorRow
+	for top > dv.offset {
+		above := dv.rows[top-1].displayLines(height)
+		if lines+above > height {
+			break
 		}
-		if lines <= height {
-			return
-		}
-		dv.offset++
+		lines += above
+		top--
 	}
+	dv.offset = top
 }
 
 // Draw rebuilds rows (when the inner width has changed since the last

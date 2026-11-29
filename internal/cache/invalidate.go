@@ -1,7 +1,9 @@
 package cache
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"strings"
 
@@ -17,6 +19,25 @@ import (
 // hit.
 func (s *Store) InvalidatePR(host, login string, ref model.PRRef) error {
 	return s.invalidateDir(s.prDir(host, login, ref))
+}
+
+// Invalidate removes the single entry stored under k, from memory and from
+// disk, leaving its siblings in the same directory (for a pull request, its
+// other cached pages and their ETags) untouched. An entry that is not
+// stored is not an error. Like invalidateDir, both steps run under Store's
+// single lock so a concurrent Get cannot repopulate memory from the file
+// between the two.
+func (s *Store) Invalidate(k Key) error {
+	path := s.path(k)
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	delete(s.mem, path)
+	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("cache: remove %s: %w", path, err)
+	}
+	return nil
 }
 
 // InvalidateSearch removes every cached search/list entry for one

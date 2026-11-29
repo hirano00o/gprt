@@ -43,6 +43,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/hirano00o/gprt/internal/cache"
 	"github.com/hirano00o/gprt/internal/model"
 )
 
@@ -138,6 +139,12 @@ type mutation struct {
 	// stale state (or, for creation, not appear at all) until the next
 	// scheduled refresh.
 	refreshList bool
+	// changesDiff marks a mutation that can change the pull request's diff
+	// (a new base branch, a reopen): invalidateAndRefetch then drops the
+	// whole pull request's cache, files pages and their ETags included,
+	// instead of only the detail entry. LoadFiles notices a moved head
+	// OID but never a moved base, so nothing else would retire them.
+	changesDiff bool
 }
 
 // Mutating reports whether a mutation is currently running (as opposed to
@@ -271,6 +278,13 @@ func (s *Store) enqueueMutationWithListRefresh(name string, run func(context.Con
 	s.enqueueMutationEntry(mutation{name: name, ref: *s.current, run: run, refreshList: true})
 }
 
+// enqueueDiffChangingMutation is enqueueMutationWithListRefresh's
+// counterpart for a mutation that can change the pull request's diff (see
+// mutation.changesDiff).
+func (s *Store) enqueueDiffChangingMutation(name string, run func(context.Context) (func(), error)) {
+	s.enqueueMutationEntry(mutation{name: name, ref: *s.current, run: run, refreshList: true, changesDiff: true})
+}
+
 // enqueueUnscopedMutation appends a mutation that does not target the
 // currently open pull request at all (see mutation.unscoped's doc
 // comment) — used only by CreatePullRequest (pr_create.go), which always
@@ -385,8 +399,9 @@ func (s *Store) startNextMutation() {
 	}()
 }
 
-// invalidateAndRefetch invalidates ref's on-disk cache entry and, if ref is
-// still the currently open pull request, starts a fresh detail refetch.
+// invalidateAndRefetch invalidates ref's cached detail entry (the whole
+// pull request's cache, when changesDiff) and, if ref is still the
+// currently open pull request, starts a fresh detail refetch.
 // Called by finishMutation only when the mutation's run actually reached
 // GitHub (sent=true): a failed *network call* may or may not have taken
 // effect server-side before it failed (a partial multi-call run such as
@@ -401,9 +416,21 @@ func (s *Store) startNextMutation() {
 // to converge on, and invalidating/refetching anyway would waste a
 // network round trip (or a cache entry) for a pull request that may not
 // even be the one open anymore.
-func (s *Store) invalidateAndRefetch(ref model.PRRef) {
+func (s *Store) invalidateAndRefetch(ref model.PRRef, changesDiff bool) {
 	if s.viewer.Login != "" {
-		if err := s.deps.Cache.InvalidatePR(s.deps.Host, s.viewer.Login, ref); err != nil {
+		var err error
+		if changesDiff {
+			err = s.deps.Cache.InvalidatePR(s.deps.Host, s.viewer.Login, ref)
+		} else {
+			// Only the detail entry can have gone stale; the files pages
+			// (and the ETags that turn their refetch into a 304) hold the
+			// diff, which a comment or a reviewer change leaves alone.
+			var key cache.Key
+			if key, err = cache.PRKey(s.deps.Host, s.viewer.Login, ref, detailCacheRest); err == nil {
+				err = s.deps.Cache.Invalidate(key)
+			}
+		}
+		if err != nil {
 			s.deps.Logger.Warn("cache invalidate failed", "err", err)
 		}
 	}
@@ -438,7 +465,7 @@ func (s *Store) finishMutation(m mutation, apply func(), err error, cancelled, s
 			s.deps.Logger.Error("mutation failed", "mutation", m.name, "ref", m.ref.Key(), "err", err)
 			s.emit(Event{Kind: EventError, Err: err})
 			if sent && !m.unscoped {
-				s.invalidateAndRefetch(m.ref)
+				s.invalidateAndRefetch(m.ref, m.changesDiff)
 			}
 		}
 		// Our own cancellation (Stop superseding every queued and
@@ -461,7 +488,7 @@ func (s *Store) finishMutation(m mutation, apply func(), err error, cancelled, s
 		apply()
 	}
 	if !m.unscoped {
-		s.invalidateAndRefetch(m.ref)
+		s.invalidateAndRefetch(m.ref, m.changesDiff)
 	}
 	if m.refreshList {
 		// The same non-forced entry point the auto-refresh ticker uses
