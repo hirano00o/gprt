@@ -250,7 +250,7 @@ func (a *App) showChoiceMenu(title string, items []string, onChoose func(index i
 	a.overlay = "choice"
 	a.choiceOnChoose = onChoose
 
-	list := tview.NewList().ShowSecondaryText(false)
+	list := tview.NewList().ShowSecondaryText(false).SetUseStyleTags(false, false)
 	for _, item := range items {
 		list.AddItem(item, "", 0, nil)
 	}

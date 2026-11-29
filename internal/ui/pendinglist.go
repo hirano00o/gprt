@@ -40,7 +40,7 @@ func (a *App) openPendingList() {
 	}
 	a.savedFocus = a.app.GetFocus()
 	a.overlay = "pending"
-	a.pendingListView = tview.NewList().ShowSecondaryText(false)
+	a.pendingListView = tview.NewList().ShowSecondaryText(false).SetUseStyleTags(false, false)
 	a.pendingListView.SetBorder(true)
 	a.rebuildPendingList()
 
@@ -136,7 +136,7 @@ func (a *App) rebuildPendingList() {
 
 	title := " Pending "
 	if rev := a.deps.Store.PendingReview(); rev != nil && rev.Body != "" {
-		title = " Pending: " + firstLine(rev.Body) + " "
+		title = " Pending: " + tview.Escape(firstLine(rev.Body)) + " "
 	}
 	a.pendingListView.SetTitle(title)
 }

@@ -71,7 +71,7 @@ func (a *App) openReviewersOverlay(owner string, repo model.RepoRef, selected ma
 
 	a.editReviewersSearch = tview.NewInputField().SetLabel("Search: ")
 	a.editReviewersSearch.SetChangedFunc(a.onEditReviewersSearchChanged)
-	a.editReviewersView = tview.NewList().ShowSecondaryText(false)
+	a.editReviewersView = tview.NewList().ShowSecondaryText(false).SetUseStyleTags(false, false)
 
 	a.editReviewersFlex = tview.NewFlex().SetDirection(tview.FlexRow)
 	a.editReviewersFlex.AddItem(a.editReviewersSearch, 1, 0, true)

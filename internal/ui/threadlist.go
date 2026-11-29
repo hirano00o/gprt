@@ -32,7 +32,7 @@ func (a *App) openThreadList() {
 	}
 	a.savedFocus = a.app.GetFocus()
 	a.overlay = "threads"
-	a.threadListView = tview.NewList().ShowSecondaryText(false)
+	a.threadListView = tview.NewList().ShowSecondaryText(false).SetUseStyleTags(false, false)
 	a.threadListView.SetBorder(true)
 	a.threadListView.SetTitle(" Review threads ")
 	a.rebuildThreadList()
