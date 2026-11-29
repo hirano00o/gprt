@@ -173,6 +173,8 @@ func settleImage(t *testing.T, s *Store, disp *fakeDispatcher, subject, src stri
 }
 
 func TestImage_WithoutFetcherIsNone(t *testing.T) {
+	t.Parallel()
+
 	s, gitHub, disp, _ := newImageTestStore(t, nil)
 	if got := s.Image("PR_1", imgAsset); got.Status != ImageNone {
 		t.Errorf("Image() = %v, want ImageNone", got.Status)
@@ -184,6 +186,8 @@ func TestImage_WithoutFetcherIsNone(t *testing.T) {
 }
 
 func TestImage_NoPullRequestIsNone(t *testing.T) {
+	t.Parallel()
+
 	disp := newFakeDispatcher()
 	s := newTestStore(t, config.Default(), newFakeGitHub(), disp)
 	s.deps.Images = &fakeFetcher{}
@@ -193,6 +197,8 @@ func TestImage_NoPullRequestIsNone(t *testing.T) {
 }
 
 func TestImage_BatchesOnlySubjectsWithImages(t *testing.T) {
+	t.Parallel()
+
 	s, gitHub, disp, _ := newImageTestStore(t, &fakeFetcher{})
 
 	if got := s.Image("PR_1", imgAsset); got.Status != ImageLoading {
@@ -215,6 +221,8 @@ func TestImage_BatchesOnlySubjectsWithImages(t *testing.T) {
 }
 
 func TestImage_LoadsOnceAndEmitsEvents(t *testing.T) {
+	t.Parallel()
+
 	fetcher := &fakeFetcher{}
 	s, _, disp, events := newImageTestStore(t, fetcher)
 	before := len(*events)
@@ -250,6 +258,8 @@ func TestImage_LoadsOnceAndEmitsEvents(t *testing.T) {
 }
 
 func TestImage_SameSrcAcrossSubjectsFetchesOnce(t *testing.T) {
+	t.Parallel()
+
 	fetcher := &fakeFetcher{gate: make(chan struct{})}
 	s, _, disp, _ := newImageTestStore(t, fetcher)
 
@@ -273,6 +283,8 @@ func TestImage_SameSrcAcrossSubjectsFetchesOnce(t *testing.T) {
 }
 
 func TestImage_PermanentFetchFailureIsCachedForTheSession(t *testing.T) {
+	t.Parallel()
+
 	fetcher := &fakeFetcher{err: permErr{}}
 	s, _, disp, _ := newImageTestStore(t, fetcher)
 
@@ -288,6 +300,8 @@ func TestImage_PermanentFetchFailureIsCachedForTheSession(t *testing.T) {
 }
 
 func TestImage_UnresolvableSrcFailsWithoutFetching(t *testing.T) {
+	t.Parallel()
+
 	fetcher := &fakeFetcher{}
 	s, _, disp, _ := newImageTestStore(t, fetcher)
 
@@ -300,6 +314,8 @@ func TestImage_UnresolvableSrcFailsWithoutFetching(t *testing.T) {
 }
 
 func TestImage_BodyHTMLFailureFailsTheSubjectsOnce(t *testing.T) {
+	t.Parallel()
+
 	fetcher := &fakeFetcher{}
 	s, gitHub, disp, _ := newImageTestStore(t, fetcher)
 	gitHub.setBodyHTMLFunc(func(context.Context, []string) (map[string]string, model.RateLimit, error) {
@@ -320,6 +336,8 @@ func TestImage_BodyHTMLFailureFailsTheSubjectsOnce(t *testing.T) {
 }
 
 func TestImage_ReopeningThePullRequestRetriesAFailedBatch(t *testing.T) {
+	t.Parallel()
+
 	s, gitHub, disp, _ := newImageTestStore(t, &fakeFetcher{})
 	gitHub.setBodyHTMLFunc(func(context.Context, []string) (map[string]string, model.RateLimit, error) {
 		return nil, model.RateLimit{}, errors.New("graphql down")
@@ -336,6 +354,8 @@ func TestImage_ReopeningThePullRequestRetriesAFailedBatch(t *testing.T) {
 }
 
 func TestImage_ResultForAnotherPullRequestIsHarmless(t *testing.T) {
+	t.Parallel()
+
 	fetcher := &fakeFetcher{gate: make(chan struct{})}
 	s, gitHub, disp, events := newImageTestStore(t, fetcher)
 	gate := make(chan struct{})
@@ -361,6 +381,8 @@ func TestImage_ResultForAnotherPullRequestIsHarmless(t *testing.T) {
 }
 
 func TestImage_FetchFinishingAfterPullRequestSwitchIsStillCached(t *testing.T) {
+	t.Parallel()
+
 	fetcher := &fakeFetcher{gate: make(chan struct{})}
 	s, gitHub, disp, _ := newImageTestStore(t, fetcher)
 
@@ -384,6 +406,8 @@ func TestImage_FetchFinishingAfterPullRequestSwitchIsStillCached(t *testing.T) {
 }
 
 func TestImage_LimitsConcurrentFetches(t *testing.T) {
+	t.Parallel()
+
 	fetcher := &fakeFetcher{gate: make(chan struct{})}
 	s, gitHub, disp, _ := newImageTestStore(t, fetcher)
 	body := ""
@@ -424,6 +448,8 @@ func TestImage_LimitsConcurrentFetches(t *testing.T) {
 }
 
 func TestImageCache_EvictsOldestLoadedButKeepsFailures(t *testing.T) {
+	t.Parallel()
+
 	c := newImageCache(2)
 	img := func(w int) inlineimg.Image { return inlineimg.Image{NaturalWidth: w} }
 	c.putFailed("bad")
@@ -489,6 +515,8 @@ func newClockedImageStore(t *testing.T, fetcher *fakeFetcher) (*Store, *fakeGitH
 }
 
 func TestImage_ReResolvesBeforeDownloadingWhenTheResolutionIsOlderThanFourMinutes(t *testing.T) {
+	t.Parallel()
+
 	fetcher := &fakeFetcher{}
 	s, gitHub, disp, clk := newClockedImageStore(t, fetcher)
 	calls := 0
@@ -510,6 +538,8 @@ func TestImage_ReResolvesBeforeDownloadingWhenTheResolutionIsOlderThanFourMinute
 }
 
 func TestImage_ReusesAFreshResolution(t *testing.T) {
+	t.Parallel()
+
 	fetcher := &fakeFetcher{}
 	s, gitHub, disp, clk := newClockedImageStore(t, fetcher)
 	calls := 0
@@ -530,6 +560,8 @@ func TestImage_ReusesAFreshResolution(t *testing.T) {
 }
 
 func TestImage_ReResolvesOnceWhenASrcIsMissingFromAnOldResolution(t *testing.T) {
+	t.Parallel()
+
 	const added = "https://example.com/added-by-an-edit.png"
 	fetcher := &fakeFetcher{}
 	s, gitHub, disp, clk := newClockedImageStore(t, fetcher)
@@ -583,6 +615,8 @@ func TestImage_ReResolvesOnceWhenASrcIsMissingFromAnOldResolution(t *testing.T) 
 }
 
 func TestImage_PermanentFailureIsCachedImmediately(t *testing.T) {
+	t.Parallel()
+
 	fetcher := &fakeFetcher{err: permErr{}}
 	s, gitHub, disp, _ := newClockedImageStore(t, fetcher)
 	calls := 0
@@ -604,6 +638,8 @@ func TestImage_PermanentFailureIsCachedImmediately(t *testing.T) {
 }
 
 func TestImage_TransientFailureGetsOneMoreAttemptWithAFreshURL(t *testing.T) {
+	t.Parallel()
+
 	fetcher := &fakeFetcher{errAt: func(n int) error {
 		if n == 1 {
 			return errors.New("fetch: status 403 Forbidden")
@@ -627,6 +663,8 @@ func TestImage_TransientFailureGetsOneMoreAttemptWithAFreshURL(t *testing.T) {
 }
 
 func TestImage_SecondTransientFailureIsCachedAndNothingLoopsAfterwards(t *testing.T) {
+	t.Parallel()
+
 	fetcher := &fakeFetcher{err: errors.New("fetch: status 403 Forbidden")}
 	s, gitHub, disp, clk := newClockedImageStore(t, fetcher)
 	calls := 0

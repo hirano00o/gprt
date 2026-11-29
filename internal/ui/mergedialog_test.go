@@ -16,6 +16,8 @@ import (
 )
 
 func TestCmdMergeRequiresOpenPullRequest(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendCommand(app, "merge")
@@ -27,6 +29,8 @@ func TestCmdMergeRequiresOpenPullRequest(t *testing.T) {
 }
 
 func TestCmdMergeShowsLoadingPlaceholderThenForm(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, screen := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := closablePR(ref)
@@ -58,6 +62,8 @@ func TestCmdMergeShowsLoadingPlaceholderThenForm(t *testing.T) {
 }
 
 func TestCmdMergeOpensFormImmediatelyWhenMetadataAlreadyAvailable(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := closablePR(ref)
@@ -79,6 +85,8 @@ func TestCmdMergeOpensFormImmediatelyWhenMetadataAlreadyAvailable(t *testing.T) 
 }
 
 func TestCmdMergeMethodChooserRestrictedToAllowedMethods(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, closablePR(ref))
@@ -95,6 +103,8 @@ func TestCmdMergeMethodChooserRestrictedToAllowedMethods(t *testing.T) {
 }
 
 func TestCmdMergeNoAllowedMethodsRefuses(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, closablePR(ref))
@@ -107,6 +117,8 @@ func TestCmdMergeNoAllowedMethodsRefuses(t *testing.T) {
 }
 
 func TestCmdMergeLoadingFailureClosesDialog(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, closablePR(ref))
@@ -128,6 +140,8 @@ func TestCmdMergeLoadingFailureClosesDialog(t *testing.T) {
 }
 
 func TestMergeDialogSubmitConfirmsThenCallsStoreMerge(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, screen := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := closablePR(ref)
@@ -157,6 +171,8 @@ func TestMergeDialogSubmitConfirmsThenCallsStoreMerge(t *testing.T) {
 }
 
 func TestMergeDialogRefusesSubmitWhenPullRequestNotOpen(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := closablePR(ref)
@@ -191,6 +207,8 @@ func TestMergeDialogRefusesSubmitWhenPullRequestNotOpen(t *testing.T) {
 // mutation's own refetch, …) while the dialog stays open must not leave
 // the summary line frozen at its original values.
 func TestMergeDialogSummaryLineRefreshesOnPRUpdate(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := closablePR(ref)

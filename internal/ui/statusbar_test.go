@@ -6,12 +6,16 @@ import (
 )
 
 func TestRelativeTimeZeroReturnsEmpty(t *testing.T) {
+	t.Parallel()
+
 	if got := relativeTime(time.Time{}); got != "" {
 		t.Errorf("relativeTime(zero time) = %q, want empty (no reasonable relative time to show)", got)
 	}
 }
 
 func TestRelativeTimeFutureReturnsJustNow(t *testing.T) {
+	t.Parallel()
+
 	// A timestamp in the future (clock skew, or a zero-adjacent value that
 	// rounds past "now" between construction and comparison) must never
 	// render as a nonsensical, enormous negative duration.
@@ -21,6 +25,8 @@ func TestRelativeTimeFutureReturnsJustNow(t *testing.T) {
 }
 
 func TestRelativeTimeRecentPastStillReportsSeconds(t *testing.T) {
+	t.Parallel()
+
 	if got := relativeTime(time.Now().Add(-5 * time.Second)); got == "" || got == "just now" {
 		t.Errorf("relativeTime(5s ago) = %q, want a normal \"Ns ago\" reading", got)
 	}
@@ -31,6 +37,8 @@ func TestRelativeTimeRecentPastStillReportsSeconds(t *testing.T) {
 // that can be arbitrarily old, unlike the status bar's own "last refresh",
 // which is never more than a few minutes in the past.
 func TestRelativeTimeAddsUnitsAboveHours(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		ago  time.Duration

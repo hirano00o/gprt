@@ -188,6 +188,8 @@ go vet ./...
 golangci-lint run ./...
 ```
 
+`internal/store` と `internal/ui` のテストは先頭で `t.Parallel()` を呼びます。ただし、パッケージ変数を書き換えるテストは並列にせず、書き換える変数名をコメントに書いています。
+
 実際の端末画面を libghostty-vt に接続する結合テストは `ghostty` ビルドタグで分けています。実行には Zig 0.17.x と pkg-config が必要です。
 
 ```sh

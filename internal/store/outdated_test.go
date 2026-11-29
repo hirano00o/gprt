@@ -71,6 +71,8 @@ func aheadCompare() gh.CompareResult {
 }
 
 func TestLoadOutdatedAnchors_OneFetchPerDistinctCommitAndCached(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	var rec compareRecorder
 	rec.install(gitHub, aheadCompare(), nil)
@@ -111,6 +113,8 @@ func TestLoadOutdatedAnchors_OneFetchPerDistinctCommitAndCached(t *testing.T) {
 }
 
 func TestLoadOutdatedAnchors_SkipsIneligibleThreads(t *testing.T) {
+	t.Parallel()
+
 	left := outdatedThread("left", "a.go", 3, "orig1")
 	left.Side = model.DiffSideLeft
 	current := outdatedThread("current", "a.go", 3, "orig1")
@@ -138,6 +142,8 @@ func TestLoadOutdatedAnchors_SkipsIneligibleThreads(t *testing.T) {
 }
 
 func TestLoadOutdatedAnchors_NoCurrentPRIsNoop(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	var rec compareRecorder
 	rec.install(gitHub, aheadCompare(), nil)
@@ -154,6 +160,8 @@ func TestLoadOutdatedAnchors_NoCurrentPRIsNoop(t *testing.T) {
 }
 
 func TestLoadOutdatedAnchors_CapsFetchesPerCall(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	var rec compareRecorder
 	rec.install(gitHub, aheadCompare(), nil)
@@ -179,6 +187,8 @@ func TestLoadOutdatedAnchors_CapsFetchesPerCall(t *testing.T) {
 }
 
 func TestOutdatedAnchor_MapsAndClassifiesPaths(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	var rec compareRecorder
 	res := aheadCompare()
@@ -224,6 +234,8 @@ func TestOutdatedAnchor_MapsAndClassifiesPaths(t *testing.T) {
 }
 
 func TestOutdatedAnchor_NotRelocatedWhenUnreliable(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		res  gh.CompareResult
@@ -264,6 +276,8 @@ func TestOutdatedAnchor_NotRelocatedWhenUnreliable(t *testing.T) {
 }
 
 func TestOutdatedAnchor_IdenticalStatusRelocates(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	var rec compareRecorder
 	rec.install(gitHub, gh.CompareResult{Status: "identical"}, nil)
@@ -280,6 +294,8 @@ func TestOutdatedAnchor_IdenticalStatusRelocates(t *testing.T) {
 }
 
 func TestLoadOutdatedAnchors_StaleResultDroppedAfterPRSwitch(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	started := make(chan struct{})
 	release := make(chan struct{})
@@ -312,6 +328,8 @@ func TestLoadOutdatedAnchors_StaleResultDroppedAfterPRSwitch(t *testing.T) {
 }
 
 func TestOutdatedAnchors_ClearedOnClosePR(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	var rec compareRecorder
 	rec.install(gitHub, aheadCompare(), nil)

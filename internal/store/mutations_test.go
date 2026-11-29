@@ -35,6 +35,8 @@ func collectEvents(s *Store) *[]Event {
 }
 
 func TestAddComment_NoPullRequestOpen_EmitsError(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -68,6 +70,8 @@ func hasErrorEvent(events []Event) bool {
 }
 
 func TestAddComment_Success_OptimisticApplyThenRefetch(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -139,6 +143,8 @@ func TestAddComment_Success_OptimisticApplyThenRefetch(t *testing.T) {
 }
 
 func TestEditComment_Success_ReplacesInPlace(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -185,6 +191,8 @@ func TestEditComment_Success_ReplacesInPlace(t *testing.T) {
 }
 
 func TestDeleteComment_Success_RemovesFromTimeline(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -230,6 +238,8 @@ func TestDeleteComment_Success_RemovesFromTimeline(t *testing.T) {
 }
 
 func TestMutationQueue_FIFOSingleFlight(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -285,6 +295,8 @@ func TestMutationQueue_FIFOSingleFlight(t *testing.T) {
 }
 
 func TestMutation_Error_KeepsStateEmitsEventError(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -338,6 +350,8 @@ func TestMutation_Error_KeepsStateEmitsEventError(t *testing.T) {
 // the refetch trigger lives in the queue's shared finishMutation, not in
 // any one mutation's own apply.
 func TestMutation_Error_TriggersRefetch(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -360,6 +374,8 @@ func TestMutation_Error_TriggersRefetch(t *testing.T) {
 }
 
 func TestMutation_GenerationGuard_SwitchPRSkipsApplyButStillInvalidates(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -414,6 +430,8 @@ func TestMutation_GenerationGuard_SwitchPRSkipsApplyButStillInvalidates(t *testi
 }
 
 func TestMutation_Stop_CancelsSilently(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -450,6 +468,8 @@ func TestMutation_Stop_CancelsSilently(t *testing.T) {
 }
 
 func TestMutating_EmitsEventMutationChanged(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -474,6 +494,8 @@ func TestMutating_EmitsEventMutationChanged(t *testing.T) {
 }
 
 func TestAddComment_DetailNotLoaded_EmitsNotLoadedError(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -506,6 +528,8 @@ func TestAddComment_DetailNotLoaded_EmitsNotLoadedError(t *testing.T) {
 }
 
 func TestAddComment_ReturnsWhetherItEnqueued(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -523,6 +547,8 @@ func TestAddComment_ReturnsWhetherItEnqueued(t *testing.T) {
 }
 
 func TestEditComment_ReturnsWhetherItEnqueued(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -545,6 +571,8 @@ func TestEditComment_ReturnsWhetherItEnqueued(t *testing.T) {
 // wants to know specifically "did *my* mutation fail" needs
 // MutationError() instead, not LastError().
 func TestMutationError_IsolatedFromStandingSectionError(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()

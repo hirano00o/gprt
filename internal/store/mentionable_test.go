@@ -13,6 +13,8 @@ import (
 )
 
 func TestMentionableUsers_NoPullRequestOpen_ReturnsNil(t *testing.T) {
+	t.Parallel()
+
 	s := newTestStore(t, config.Default(), newFakeGitHub(), newFakeDispatcher())
 	if got := s.MentionableUsers(); got != nil {
 		t.Errorf("MentionableUsers() = %+v, want nil when no pull request is open", got)
@@ -24,6 +26,8 @@ func TestMentionableUsers_NoPullRequestOpen_ReturnsNil(t *testing.T) {
 // repository's mentionable users, resolved without any pull request ever
 // having been opened in it at all.
 func TestStore_EnsureMentionableUsers_FetchesAndApplies(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newTestStore(t, config.Default(), gitHub, disp)
@@ -55,6 +59,8 @@ func TestStore_EnsureMentionableUsers_FetchesAndApplies(t *testing.T) {
 // key off at all, so it must be able to resolve a chosen repository's own
 // list regardless.
 func TestStore_EnsureMentionableUsers_IndependentOfCurrentPullRequest(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newTestStore(t, config.Default(), gitHub, disp)
@@ -75,6 +81,8 @@ func TestStore_EnsureMentionableUsers_IndependentOfCurrentPullRequest(t *testing
 }
 
 func TestOpenPR_MentionableUsers_FirstOpenFetchesOnce(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -115,6 +123,8 @@ func TestOpenPR_MentionableUsers_FirstOpenFetchesOnce(t *testing.T) {
 // TestReloadPR_MentionableUsers_ForcesRefetchEvenWhenFresh for force
 // bypassing freshness entirely.
 func TestOpenPR_MentionableUsers_SecondPRInSameRepoDoesNotRefetch(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -143,6 +153,8 @@ func TestOpenPR_MentionableUsers_SecondPRInSameRepoDoesNotRefetch(t *testing.T) 
 }
 
 func TestOpenPR_MentionableUsers_FreshCacheAvoidsNetwork(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -178,6 +190,8 @@ func TestOpenPR_MentionableUsers_FreshCacheAvoidsNetwork(t *testing.T) {
 }
 
 func TestOpenPR_MentionableUsers_StaleCacheServedThenRefreshed(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -223,6 +237,8 @@ func TestOpenPR_MentionableUsers_StaleCacheServedThenRefreshed(t *testing.T) {
 }
 
 func TestOpenPR_MentionableUsers_FailurePath(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -260,6 +276,8 @@ func TestOpenPR_MentionableUsers_FailurePath(t *testing.T) {
 // retried the next time OpenPR opens a pull request in it, rather than
 // being permanently marked "already tried" for the rest of the session.
 func TestOpenPR_MentionableUsers_FailureThenRetryOnNextOpenPR(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -300,6 +318,8 @@ func TestOpenPR_MentionableUsers_FailureThenRetryOnNextOpenPR(t *testing.T) {
 // OpenPR for a pull request in the same repository, while the first
 // fetch is still in flight, must not start a second one.
 func TestOpenPR_MentionableUsers_InFlightDedupOnDoubleOpen(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -331,6 +351,8 @@ func TestOpenPR_MentionableUsers_InFlightDedupOnDoubleOpen(t *testing.T) {
 // users: ReloadPR must force a refetch even though the in-memory result is
 // still well within mentionableUsersFreshFor.
 func TestReloadPR_MentionableUsers_ForcesRefetchEvenWhenFresh(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -366,6 +388,8 @@ func TestReloadPR_MentionableUsers_ForcesRefetchEvenWhenFresh(t *testing.T) {
 // never regresses from "something, if outdated" to "nothing" purely
 // because a refresh attempt failed.
 func TestOpenPR_MentionableUsers_FailureLeavesStaleUsersInPlace(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -414,6 +438,8 @@ func TestOpenPR_MentionableUsers_FailureLeavesStaleUsersInPlace(t *testing.T) {
 // repositories' independent lists at that instant; switching to another
 // pull request in the *same* repository must not fire a redundant one.
 func TestOpenPR_MentionableUsers_RepoChangeEmitsEventSynchronously(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newDetailTestStore(t, gitHub, disp)
@@ -456,6 +482,8 @@ func TestOpenPR_MentionableUsers_RepoChangeEmitsEventSynchronously(t *testing.T)
 // has already resolved, so the two are deterministically ordered rather
 // than racing within one runUntilIdle drain.
 func TestApplyViewerResult_PersistsPendingMentionableUsersOnceConfirmed(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()

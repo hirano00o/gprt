@@ -105,6 +105,8 @@ func moveDiffCursorToThread(t *testing.T, app *App, id string) {
 // (not a thread): the composer's title and draft key both name the line's
 // path/side/number.
 func TestDiffCOnALineOpensLineCommentComposer(t *testing.T) {
+	t.Parallel()
+
 	app, _, ref := openFilesTabWithReviewThreads(t)
 
 	// Hunk 2's own "+newCall()" line (RIGHT, 11): no thread anchored there.
@@ -127,6 +129,8 @@ func TestDiffCOnALineOpensLineCommentComposer(t *testing.T) {
 // selection within one side of one hunk: the composer's title and draft
 // key both name the start-end range.
 func TestDiffVRangeOpensRangeCommentComposerWithRangeTitle(t *testing.T) {
+	t.Parallel()
+
 	app, _, ref := openFilesTabWithReviewThreads(t)
 
 	// Hunk 1's "// Example..." add line (2) through "func Example() {"
@@ -168,6 +172,8 @@ func TestDiffVRangeOpensRangeCommentComposerWithRangeTitle(t *testing.T) {
 // with a toast, and the selection is left exactly as it was so the user
 // can adjust it.
 func TestDiffVMixedSideRangeRefusedWithToastAndKeepsSelection(t *testing.T) {
+	t.Parallel()
+
 	app, _, _ := openFilesTabWithReviewThreads(t)
 
 	act(app.app, func() {
@@ -197,6 +203,8 @@ func TestDiffVMixedSideRangeRefusedWithToastAndKeepsSelection(t *testing.T) {
 // opening a reply composer instead of a second, unrelated thread on the
 // same line.
 func TestDiffCOnAThreadRowRepliesInstead(t *testing.T) {
+	t.Parallel()
+
 	app, _, ref := openFilesTabWithReviewThreads(t)
 	moveDiffCursorToThread(t, app, "t-single")
 
@@ -215,6 +223,8 @@ func TestDiffCOnAThreadRowRepliesInstead(t *testing.T) {
 
 // TestDiffROnAThreadRowOpensReplyComposer covers the dedicated "r" key.
 func TestDiffROnAThreadRowOpensReplyComposer(t *testing.T) {
+	t.Parallel()
+
 	app, _, _ := openFilesTabWithReviewThreads(t)
 	moveDiffCursorToThread(t, app, "t-multi")
 
@@ -229,6 +239,8 @@ func TestDiffROnAThreadRowOpensReplyComposer(t *testing.T) {
 // TestDiffROnANonThreadRowToasts covers "on a non-thread row r/x are no-ops
 // with a short toast".
 func TestDiffROnANonThreadRowToasts(t *testing.T) {
+	t.Parallel()
+
 	app, _, _ := openFilesTabWithReviewThreads(t)
 	act(app.app, func() { moveToLastDiffLine(app) })
 
@@ -242,6 +254,8 @@ func TestDiffROnANonThreadRowToasts(t *testing.T) {
 // TestDiffXTogglesResolvedBothWays covers "x" on an unresolved thread
 // (ResolveThread) and on an already-resolved one (UnresolveThread).
 func TestDiffXTogglesResolvedBothWays(t *testing.T) {
+	t.Parallel()
+
 	app, fake, _ := openFilesTabWithReviewThreads(t)
 
 	moveDiffCursorToThread(t, app, "t-single")
@@ -262,6 +276,8 @@ func TestDiffXTogglesResolvedBothWays(t *testing.T) {
 // TestDiffXOnANonThreadRowToasts mirrors TestDiffROnANonThreadRowToasts for
 // "x".
 func TestDiffXOnANonThreadRowToasts(t *testing.T) {
+	t.Parallel()
+
 	app, fake, _ := openFilesTabWithReviewThreads(t)
 	act(app.app, func() { moveToLastDiffLine(app) })
 
@@ -275,6 +291,8 @@ func TestDiffXOnANonThreadRowToasts(t *testing.T) {
 // TestDiffEOnANonThreadRowToasts mirrors TestDiffROnANonThreadRowToasts
 // for "e".
 func TestDiffEOnANonThreadRowToasts(t *testing.T) {
+	t.Parallel()
+
 	app, _, _ := openFilesTabWithReviewThreads(t)
 	act(app.app, func() { moveToLastDiffLine(app) })
 
@@ -288,6 +306,8 @@ func TestDiffEOnANonThreadRowToasts(t *testing.T) {
 // TestDiffDOnANonThreadRowToasts mirrors TestDiffROnANonThreadRowToasts
 // for "d".
 func TestDiffDOnANonThreadRowToasts(t *testing.T) {
+	t.Parallel()
+
 	app, fake, _ := openFilesTabWithReviewThreads(t)
 	act(app.app, func() { moveToLastDiffLine(app) })
 
@@ -301,6 +321,8 @@ func TestDiffDOnANonThreadRowToasts(t *testing.T) {
 // TestDiffCWithNoFileOpenToasts covers "c" toasting "no file open" (like
 // "C" already did) instead of doing nothing when nothing is open at all.
 func TestDiffCWithNoFileOpenToasts(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendKey(app.app, tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
@@ -322,6 +344,8 @@ func TestDiffCWithNoFileOpenToasts(t *testing.T) {
 
 // TestDiffCCommentFileOpensComposer covers "C" on a file with a patch.
 func TestDiffCCommentFileOpensComposer(t *testing.T) {
+	t.Parallel()
+
 	app, _, ref := openFilesTabWithReviewThreads(t)
 
 	sendRune(app.app, 'C')
@@ -339,6 +363,8 @@ func TestDiffCCommentFileOpensComposer(t *testing.T) {
 // TestDiffCCommentFileOnABinaryFileToasts covers "refused with a toast
 // when the file has no patch".
 func TestDiffCCommentFileOnABinaryFileToasts(t *testing.T) {
+	t.Parallel()
+
 	app, _, _ := openFilesTabWithReviewThreads(t)
 	act(app.app, func() { app.openFile("assets/image.png") })
 	waitFor(t, app.app, func() bool { return app.currentFilePath == "assets/image.png" })
@@ -367,6 +393,8 @@ func typeAndSend(app *App, text string) {
 // comment" (index 0) calls gh.Client.AddReviewNow (Store.CommentOnLines
 // with SendSingle).
 func TestSendModeMenuAppearsWhenNoPendingReviewAndAddSingleSendsImmediately(t *testing.T) {
+	t.Parallel()
+
 	app, fake, _ := openFilesTabWithReviewThreads(t)
 	act(app.app, func() { moveToLastDiffLine(app) }) // "+newCall()", no thread
 
@@ -400,6 +428,8 @@ func TestSendModeMenuAppearsWhenNoPendingReviewAndAddSingleSendsImmediately(t *t
 // picking "Add to review" (index 1) when none exists yet:
 // CreatePendingReview then AddReviewThread.
 func TestSendModeMenuAddToReviewCreatesPendingReviewThenAddsThread(t *testing.T) {
+	t.Parallel()
+
 	app, fake, _ := openFilesTabWithReviewThreads(t)
 	act(app.app, func() { moveToLastDiffLine(app) })
 
@@ -426,6 +456,8 @@ func TestSendModeMenuAddToReviewCreatesPendingReviewThenAddsThread(t *testing.T)
 // TestSendModeMenuEscCancelsAndKeepsComposerText covers "Esc/q cancels and
 // returns to the composer with text intact".
 func TestSendModeMenuEscCancelsAndKeepsComposerText(t *testing.T) {
+	t.Parallel()
+
 	app, fake, _ := openFilesTabWithReviewThreads(t)
 	act(app.app, func() { moveToLastDiffLine(app) })
 
@@ -458,6 +490,8 @@ func TestSendModeMenuEscCancelsAndKeepsComposerText(t *testing.T) {
 // CurrentRef() no longer matches, the same shape a real
 // (menu-survives-an-EventPRChanged-somehow) race would produce.
 func TestPerformReviewSendRefusesWhenTargetPRIsNoLongerCurrent(t *testing.T) {
+	t.Parallel()
+
 	app, fake, ref := openFilesTabWithReviewThreads(t)
 
 	target := composerTarget{
@@ -473,8 +507,8 @@ func TestPerformReviewSendRefusesWhenTargetPRIsNoLongerCurrent(t *testing.T) {
 	}
 	waitFor(t, app.app, func() bool { return containsSubstring(app.statusBar.toast, "different pull request") })
 
-	if cur, ok := app.deps.Store.CurrentRef(); !ok || cur != ref {
-		t.Fatalf("precondition: CurrentRef() = (%v, %v), want (%v, true)", cur, ok, ref)
+	if cur := query(app.app, func() model.PRRef { cur, _ := app.deps.Store.CurrentRef(); return cur }); cur != ref {
+		t.Fatalf("precondition: CurrentRef() = %v, want %v", cur, ref)
 	}
 }
 
@@ -483,6 +517,8 @@ func TestPerformReviewSendRefusesWhenTargetPRIsNoLongerCurrent(t *testing.T) {
 // underneath it, when the current pull request changes while the menu is
 // showing.
 func TestEventPRChangedClosesOpenSendModeMenu(t *testing.T) {
+	t.Parallel()
+
 	app, fake, ref1 := openFilesTabWithReviewThreads(t)
 	act(app.app, func() { moveToLastDiffLine(app) })
 
@@ -509,6 +545,8 @@ func TestEventPRChangedClosesOpenSendModeMenu(t *testing.T) {
 // TestSendModeMenuSkippedWhenPendingReviewAlreadyExists covers "If a
 // pending review exists, send with SendToReview directly, no menu."
 func TestSendModeMenuSkippedWhenPendingReviewAlreadyExists(t *testing.T) {
+	t.Parallel()
+
 	app, fake, ref := openFilesTabWithReviewThreads(t)
 	pr := reviewThreadsPR(ref)
 	pr.PendingReview = &model.Review{ID: "PVR_existing", State: model.ReviewStatePending}
@@ -532,6 +570,8 @@ func TestSendModeMenuSkippedWhenPendingReviewAlreadyExists(t *testing.T) {
 
 // TestReplySendGoesThroughAddThreadReply covers a reply's own Send path.
 func TestReplySendGoesThroughAddThreadReply(t *testing.T) {
+	t.Parallel()
+
 	app, fake, _ := openFilesTabWithReviewThreads(t)
 	moveDiffCursorToThread(t, app, "t-single")
 
@@ -558,6 +598,8 @@ func TestReplySendGoesThroughAddThreadReply(t *testing.T) {
 // toast, which onMutationChanged would otherwise show a moment later in
 // the same synchronous EventNotice-then-EventMutationChanged sequence.
 func TestSendModeMenuCoercedSendShowsNoticeToastNotSuccessToast(t *testing.T) {
+	t.Parallel()
+
 	app, fake, ref := openFilesTabWithReviewThreads(t)
 	act(app.app, func() { moveToLastDiffLine(app) })
 
@@ -589,6 +631,8 @@ func TestSendModeMenuCoercedSendShowsNoticeToastNotSuccessToast(t *testing.T) {
 // recognised composerKindEdit (issue comments), so editing a review
 // comment showed "comment posted" instead of "comment updated".
 func TestEditReviewCommentSuccessToastSaysUpdated(t *testing.T) {
+	t.Parallel()
+
 	app, _, _ := openFilesTabWithReviewThreads(t)
 	moveDiffCursorToThread(t, app, "t-single")
 
@@ -605,6 +649,8 @@ func TestEditReviewCommentSuccessToastSaysUpdated(t *testing.T) {
 // TestEditReviewCommentSingleCandidateOpensDirectly covers "e" on a thread
 // with exactly one editable comment.
 func TestEditReviewCommentSingleCandidateOpensDirectly(t *testing.T) {
+	t.Parallel()
+
 	app, fake, _ := openFilesTabWithReviewThreads(t)
 	moveDiffCursorToThread(t, app, "t-single")
 
@@ -630,6 +676,8 @@ func TestEditReviewCommentSingleCandidateOpensDirectly(t *testing.T) {
 // TestEditReviewCommentNoCandidatesToasts covers a thread with no comment
 // the viewer may edit.
 func TestEditReviewCommentNoCandidatesToasts(t *testing.T) {
+	t.Parallel()
+
 	app, _, _ := openFilesTabWithReviewThreads(t)
 	moveDiffCursorToThread(t, app, "t-resolved") // alice's own comment, not the viewer's
 
@@ -644,6 +692,8 @@ func TestEditReviewCommentNoCandidatesToasts(t *testing.T) {
 // with several editable comments: the choice menu lists them, and picking
 // one opens its edit composer.
 func TestEditReviewCommentSeveralCandidatesShowsChoiceMenu(t *testing.T) {
+	t.Parallel()
+
 	app, _, _ := openFilesTabWithReviewThreads(t)
 	moveDiffCursorToThread(t, app, "t-multi")
 
@@ -665,6 +715,8 @@ func TestEditReviewCommentSeveralCandidatesShowsChoiceMenu(t *testing.T) {
 // TestDeleteReviewCommentSingleCandidateConfirmsThenDeletes covers "d" on a
 // thread with exactly one deletable comment.
 func TestDeleteReviewCommentSingleCandidateConfirmsThenDeletes(t *testing.T) {
+	t.Parallel()
+
 	app, fake, _ := openFilesTabWithReviewThreads(t)
 	moveDiffCursorToThread(t, app, "t-single")
 
@@ -681,6 +733,8 @@ func TestDeleteReviewCommentSingleCandidateConfirmsThenDeletes(t *testing.T) {
 // TestDeleteReviewCommentNoCandidatesToasts mirrors
 // TestEditReviewCommentNoCandidatesToasts for "d".
 func TestDeleteReviewCommentNoCandidatesToasts(t *testing.T) {
+	t.Parallel()
+
 	app, fake, _ := openFilesTabWithReviewThreads(t)
 	moveDiffCursorToThread(t, app, "t-resolved")
 
@@ -695,6 +749,8 @@ func TestDeleteReviewCommentNoCandidatesToasts(t *testing.T) {
 // PENDING comment (t-pending's RC_pending) first, then a saved draft — and
 // its header, from PendingReview().Body.
 func TestPendingListShowsPendingCommentsAndDrafts(t *testing.T) {
+	t.Parallel()
+
 	app, fake, ref := openFilesTabWithReviewThreads(t)
 	pr := reviewThreadsPR(ref)
 	pr.PendingReview = &model.Review{ID: "PVR_1", Body: "overall looks fine"}
@@ -729,6 +785,8 @@ func TestPendingListShowsPendingCommentsAndDrafts(t *testing.T) {
 // TestPendingListEnterOnAPendingCommentOpensEditComposer covers Enter on a
 // pending review comment.
 func TestPendingListEnterOnAPendingCommentOpensEditComposer(t *testing.T) {
+	t.Parallel()
+
 	app, fake, ref := openFilesTabWithReviewThreads(t)
 	pr := reviewThreadsPR(ref)
 	pr.PendingReview = &model.Review{ID: "PVR_1"}
@@ -751,6 +809,8 @@ func TestPendingListEnterOnAPendingCommentOpensEditComposer(t *testing.T) {
 
 // TestPendingListDDiscardsWholeReviewAfterConfirm covers "D".
 func TestPendingListDDiscardsWholeReviewAfterConfirm(t *testing.T) {
+	t.Parallel()
+
 	app, fake, ref := openFilesTabWithReviewThreads(t)
 	pr := reviewThreadsPR(ref)
 	pr.PendingReview = &model.Review{ID: "PVR_1"}
@@ -779,6 +839,8 @@ func TestPendingListDDiscardsWholeReviewAfterConfirm(t *testing.T) {
 // the saved draft (entry 1, appended after every pending comment — see
 // rebuildPendingList) is the one moved to and deleted here.
 func TestPendingListDDeletesADraftAfterConfirm(t *testing.T) {
+	t.Parallel()
+
 	app, _, ref := openFilesTabWithReviewThreads(t)
 	draftKey := drafts.Key{PR: ref.Key(), Kind: drafts.KindFile, Anchor: "file:pkg/renamed_new.go"}
 	if err := app.deps.Drafts.Save(draftKey, "delete me"); err != nil {
@@ -804,6 +866,8 @@ func TestPendingListDDeletesADraftAfterConfirm(t *testing.T) {
 // gutter marker (widget.DiffFile.DraftLines) — not only the composer's
 // own onComposerChange/close path did that.
 func TestPendingListDeletingALineCommentDraftRefreshesTheGutterMarker(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, screen := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetPRResult(ref, gh.DetailResult{PR: reviewThreadsPR(ref)})
@@ -869,6 +933,8 @@ func TestPendingListDeletingALineCommentDraftRefreshesTheGutterMarker(t *testing
 // and must reappear once the re-save actually happens, not only on some
 // later, unrelated refresh.
 func TestFailedLineCommentSendRestoresDraftGutterMarker(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, screen := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetPRResult(ref, gh.DetailResult{PR: reviewThreadsPR(ref)})
@@ -911,6 +977,8 @@ func TestFailedLineCommentSendRestoresDraftGutterMarker(t *testing.T) {
 // file that fails to decode, aggregating the failure into its own
 // returned error rather than failing the whole call).
 func TestPendingListPartialDraftListErrorStillShowsGoodDrafts(t *testing.T) {
+	t.Parallel()
+
 	app, _, ref := openFilesTabWithReviewThreads(t)
 
 	dir := t.TempDir()
@@ -972,6 +1040,8 @@ func TestPendingListPartialDraftListErrorStillShowsGoodDrafts(t *testing.T) {
 // index: an earlier entry disappearing must not silently land the cursor
 // on whatever unrelated entry now happens to sit at the old index.
 func TestPendingListRebuildKeepsCursorOnTheSameEntryByIdentity(t *testing.T) {
+	t.Parallel()
+
 	app, _, ref := openFilesTabWithReviewThreads(t)
 
 	draftA := drafts.Key{PR: ref.Key(), Kind: drafts.KindFile, Anchor: "file:a.go"}
@@ -1020,6 +1090,8 @@ func TestPendingListRebuildKeepsCursorOnTheSameEntryByIdentity(t *testing.T) {
 // a draft" state actually flips — once when the first character is typed
 // (empty -> non-empty), not once per further keystroke.
 func TestComposerLineCommentTypingCoalescesDraftGutterRefresh(t *testing.T) {
+	t.Parallel()
+
 	app, _, _ := openFilesTabWithReviewThreads(t)
 	act(app.app, func() { moveToLastDiffLine(app) }) // "+newCall()", no thread
 
@@ -1051,6 +1123,8 @@ func TestComposerLineCommentTypingCoalescesDraftGutterRefresh(t *testing.T) {
 // openDraftFromList must recognise that and open the PR tab's own general
 // composer instead of silently doing nothing.
 func TestPendingListEnterOnAGeneralCommentDraftSwitchesToPRTab(t *testing.T) {
+	t.Parallel()
+
 	app, _, ref := openFilesTabWithReviewThreads(t)
 	key := drafts.Key{PR: ref.Key(), Kind: drafts.KindComment, Anchor: "issue"}
 	if err := app.deps.Drafts.Save(key, "general comment draft"); err != nil {
@@ -1083,6 +1157,8 @@ func TestPendingListEnterOnAGeneralCommentDraftSwitchesToPRTab(t *testing.T) {
 // issue comment nor a review comment on the current pull request (it was
 // deleted, or belonged to a different one entirely).
 func TestPendingListEnterOnAnUnresolvableEditDraftToastsAndKeepsListOpen(t *testing.T) {
+	t.Parallel()
+
 	app, _, ref := openFilesTabWithReviewThreads(t)
 	key := drafts.Key{PR: ref.Key(), Kind: drafts.KindEdit, Anchor: "IC_does_not_exist"}
 	if err := app.deps.Drafts.Save(key, "orphaned edit"); err != nil {
@@ -1112,6 +1188,8 @@ func TestPendingListEnterOnAnUnresolvableEditDraftToastsAndKeepsListOpen(t *test
 
 // TestPendingListQClosesOverlay covers q/Esc closing the dialog.
 func TestPendingListQClosesOverlay(t *testing.T) {
+	t.Parallel()
+
 	app, _, _ := openFilesTabWithReviewThreads(t)
 	sendRune(app.app, 'p')
 	waitFor(t, app.app, func() bool { return app.overlay == "pending" })
@@ -1128,6 +1206,8 @@ func TestPendingListQClosesOverlay(t *testing.T) {
 // close(nilling a.pendingListView) straight into moveListSelection on the
 // second key.
 func TestPendingListAltKeyDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
 	app, _, _ := openFilesTabWithReviewThreads(t)
 	sendRune(app.app, 'p')
 	waitFor(t, app.app, func() bool { return app.overlay == "pending" })
@@ -1139,6 +1219,8 @@ func TestPendingListAltKeyDoesNotPanic(t *testing.T) {
 // TestChoiceMenuAltKeyDoesNotPanic mirrors
 // TestPendingListAltKeyDoesNotPanic for the choice menu (routeChoiceKey).
 func TestChoiceMenuAltKeyDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
 	app, _, _ := openFilesTabWithReviewThreads(t)
 	act(app.app, func() { moveToLastDiffLine(app) })
 	sendRune(app.app, 'c')
@@ -1155,6 +1237,8 @@ func TestChoiceMenuAltKeyDoesNotPanic(t *testing.T) {
 // "add to review" because a pending review already exists by the time the
 // mutation actually runs.
 func TestEventNoticeShowsInfoToast(t *testing.T) {
+	t.Parallel()
+
 	app, fake, ref := openFilesTabWithReviewThreads(t)
 	pr := reviewThreadsPR(ref)
 	pr.PendingReview = &model.Review{ID: "PVR_existing"}
@@ -1183,6 +1267,8 @@ func TestEventNoticeShowsInfoToast(t *testing.T) {
 // actually produces those fields from a real drafts.Store and a real diff
 // composer, end to end.
 func TestDraftGutterMarkerRendersOnceSavedAndAgainAfterDelete(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, screen := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	fake.SetPRResult(ref, gh.DetailResult{PR: reviewThreadsPR(ref)})

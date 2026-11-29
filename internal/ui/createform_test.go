@@ -26,6 +26,8 @@ import (
 )
 
 func TestOpenCreatePRFormOpensFromList(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 
@@ -43,6 +45,8 @@ func TestOpenCreatePRFormOpensFromList(t *testing.T) {
 // merely empty — see MentionableUsersOf's own doc comment for why this
 // convention is used throughout this package).
 func TestCreateFormRepositoryAutocompleteShowsLoadingPlaceholder(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	got := query(app.app, func() []string { return app.createFormRepoAutocomplete("") })
@@ -52,6 +56,8 @@ func TestCreateFormRepositoryAutocompleteShowsLoadingPlaceholder(t *testing.T) {
 }
 
 func TestCreateFormRepositoryAutocompleteFuzzyMatch(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories([]model.RepositorySummary{
 		{Ref: model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}, ID: "R_1", DefaultBranch: "main"},
@@ -72,6 +78,8 @@ func TestCreateFormRepositoryAutocompleteFuzzyMatch(t *testing.T) {
 // exact "owner/name" that is not among Store.ViewerRepositories(): it is
 // still accepted, built against Store.Host() directly.
 func TestCreateFormRepositoryExactEntryNotInListIsAccepted(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 
@@ -94,6 +102,8 @@ func TestCreateFormRepositoryExactEntryNotInListIsAccepted(t *testing.T) {
 // branch with the resolved default branch, and prefilling the body from
 // the repository's first pull request template.
 func TestCreateFormChoosingRepositoryPrefillsBaseAndBody(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -120,6 +130,7 @@ func TestCreateFormChoosingRepositoryPrefillsBaseAndBody(t *testing.T) {
 // after a later ("fresh") one has already resolved and applied must never
 // let the stale one overwrite it once it is finally released.
 func TestCreateFormHeadAutocompleteDropsStaleAnswer(t *testing.T) {
+	// Not parallel: overwrites the package-level createFormBranchDebounce.
 	old := createFormBranchDebounce
 	createFormBranchDebounce = 5 * time.Millisecond
 	t.Cleanup(func() { createFormBranchDebounce = old })
@@ -165,6 +176,8 @@ func TestCreateFormHeadAutocompleteDropsStaleAnswer(t *testing.T) {
 }
 
 func TestSubmitCreateFormRefusedWithoutRepositoryChosen(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 
@@ -181,6 +194,8 @@ func TestSubmitCreateFormRefusedWithoutRepositoryChosen(t *testing.T) {
 }
 
 func TestSubmitCreateFormRefusedWhileRepositoryMetadataLoading(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -218,6 +233,8 @@ func TestSubmitCreateFormRefusedWhileRepositoryMetadataLoading(t *testing.T) {
 // found missing in review, since neither pressing Create again nor
 // re-typing the identical, already-chosen "owner/name" retried it before.
 func TestSubmitCreateFormRetriesRepositoryMetadataAfterFailure(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -245,6 +262,8 @@ func TestSubmitCreateFormRetriesRepositoryMetadataAfterFailure(t *testing.T) {
 }
 
 func TestSubmitCreateFormRefusedForArchivedRepository(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main", IsArchived: true}})
@@ -268,6 +287,8 @@ func TestSubmitCreateFormRefusedForArchivedRepository(t *testing.T) {
 }
 
 func TestSubmitCreateFormRefusedWhenHeadEqualsBase(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -291,6 +312,8 @@ func TestSubmitCreateFormRefusedWhenHeadEqualsBase(t *testing.T) {
 }
 
 func TestSubmitCreateFormRefusedWithBlankTitle(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -318,6 +341,8 @@ func TestSubmitCreateFormRefusedWithBlankTitle(t *testing.T) {
 // body view shows that text once the composer closes, and the create-PR
 // form's own page is visible again.
 func TestCreateFormBodyComposerRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -383,6 +408,8 @@ func flexContains(flex *tview.Flex, item tview.Primitive) bool {
 // (from its own on-disk draft, independently of createFormBody) also still
 // restores the same text.
 func TestCreateFormBodyDraftSurvivesCloseAndReopen(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -436,6 +463,8 @@ func TestCreateFormBodyDraftSurvivesCloseAndReopen(t *testing.T) {
 // chosen — there would be nothing to search mentionable users/teams
 // against.
 func TestOpenCreateReviewersOverlayRequiresRepositoryChosen(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 
@@ -456,6 +485,8 @@ func TestOpenCreateReviewersOverlayRequiresRepositoryChosen(t *testing.T) {
 // then Enter writes the selection back to App.createFormSelectedReviewers
 // and updates the "Reviewers (N)" button text.
 func TestCreateFormReviewersOverlaySelectUserWritesBackAndUpdatesButton(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -489,6 +520,8 @@ func TestCreateFormReviewersOverlaySelectUserWritesBackAndUpdatesButton(t *testi
 // chosen reviewers into user/team IDs (gh.Client.RequestReviewers, union:
 // true — its own first reviewers).
 func TestCreateFormSubmitSplitsSelectedReviewersIntoUserAndTeamIDs(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -526,6 +559,8 @@ func TestCreateFormSubmitSplitsSelectedReviewersIntoUserAndTeamIDs(t *testing.T)
 // TestCreateFormSubmitCallsCreatePullRequestWithFormValues covers Submit
 // building gh.CreatePullRequestInput from the form's own current values.
 func TestCreateFormSubmitCallsCreatePullRequestWithFormValues(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -560,6 +595,8 @@ func TestCreateFormSubmitCallsCreatePullRequestWithFormValues(t *testing.T) {
 // creation: the form closes, its own body draft is deleted, the new pull
 // request opens, and a "created #N" toast shows.
 func TestCreateFormSubmitSuccessOpensCreatedPRAndToasts(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -595,6 +632,8 @@ func TestCreateFormSubmitSuccessOpensCreatedPRAndToasts(t *testing.T) {
 }
 
 func TestCreateFormSubmitFailureKeepsFormOpen(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -626,6 +665,8 @@ func TestCreateFormSubmitFailureKeepsFormOpen(t *testing.T) {
 // RequestReviewers call then failed: the pull request still opens, and the
 // toast reports both outcomes together.
 func TestCreateFormSubmitPartialReviewerFailureToastsCombinedMessage(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -673,6 +714,8 @@ func openCreateFormDismissingRepoAutocomplete(t *testing.T, app *App) {
 }
 
 func TestCreateFormEscWithNoChangesClosesImmediately(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 
@@ -689,6 +732,8 @@ func TestCreateFormEscWithNoChangesClosesImmediately(t *testing.T) {
 // dialog appears, with no navigation at all, must not discard — the form's
 // own data survives untouched.
 func TestCreateFormEscWithChangesDiscardConfirmDefaultsToCancel(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 
@@ -713,6 +758,8 @@ func TestCreateFormEscWithChangesDiscardConfirmDefaultsToCancel(t *testing.T) {
 // page is still shown with focus back on the item it had, and a second Esc
 // asks again.
 func TestCreateFormDiscardCancelKeepsFormOnScreen(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 
@@ -743,6 +790,8 @@ func TestCreateFormDiscardCancelKeepsFormOnScreen(t *testing.T) {
 // dialog's other outcome: explicitly navigating to and choosing "Discard"
 // actually closes the form.
 func TestCreateFormEscWithChangesConfirmDiscardClosesForm(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 
@@ -762,6 +811,8 @@ func TestCreateFormEscWithChangesConfirmDiscardClosesForm(t *testing.T) {
 // TestCreateFormAltKeyDoesNotPanic mirrors TestEditFormAltKeyDoesNotPanic
 // for routeCreateFormKey.
 func TestCreateFormAltKeyDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 
@@ -776,6 +827,8 @@ func TestCreateFormAltKeyDoesNotPanic(t *testing.T) {
 // the currently open pull request while the form is open must never close
 // it, nor touch its values.
 func TestCreateFormStaysOpenAcrossPullRequestSwitch(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 	ref := fixtureRef(1)
@@ -799,6 +852,8 @@ func TestCreateFormStaysOpenAcrossPullRequestSwitch(t *testing.T) {
 // TestCreatePRBodyComposerStaysOpenAcrossPullRequestSwitch covers
 // closeComposerIfWrongPR's own skip for composerKindNewPRBody.
 func TestCreatePRBodyComposerStaysOpenAcrossPullRequestSwitch(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -829,6 +884,8 @@ func TestCreatePRBodyComposerStaysOpenAcrossPullRequestSwitch(t *testing.T) {
 // body composer's Flex permanently unreachable underneath it. For
 // composerKindNewPRBody, Ctrl-w h/l must instead be a no-op.
 func TestCreatePRBodyComposerCtrlWHDoesNotOrphanIt(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -869,6 +926,8 @@ func TestCreatePRBodyComposerCtrlWHDoesNotOrphanIt(t *testing.T) {
 // independent of the Ctrl-w h/l fix above, in case some other path ever
 // again leaves the composer open without focus.
 func TestSubmitCreateFormRefusedWhileBodyComposerOpen(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -900,6 +959,8 @@ func TestSubmitCreateFormRefusedWhileBodyComposerOpen(t *testing.T) {
 }
 
 func TestCancelCreateFormRefusedWhileBodyComposerOpen(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -927,6 +988,8 @@ func TestCancelCreateFormRefusedWhileBodyComposerOpen(t *testing.T) {
 // selection, typed head/base branch names, and autocomplete caches in
 // place, silently carrying them into the new repository's submission.
 func TestCreateFormSwitchingRepositoryClearsReviewersHeadBaseAndAutocompleteCache(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repoA := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	repoB := model.RepoRef{Host: "github.com", Owner: "acme", Name: "gadgets"}
@@ -955,9 +1018,7 @@ func TestCreateFormSwitchingRepositoryClearsReviewersHeadBaseAndAutocompleteCach
 	if got := query(app.app, func() string { return app.createFormHeadField.GetText() }); got != "" {
 		t.Errorf("head field after switching repository = %q, want cleared", got)
 	}
-	if got := query(app.app, func() string { return app.createFormBaseField.GetText() }); got != "develop" {
-		t.Errorf("base field after switching repository = %q, want the new repository's own default branch %q", got, "develop")
-	}
+	waitFor(t, app.app, func() bool { return app.createFormBaseField.GetText() == "develop" })
 	if got := query(app.app, func() int { return len(app.createFormSelectedReviewers) }); got != 0 {
 		t.Errorf("createFormSelectedReviewers after switching repository has %d entries, want 0", got)
 	}
@@ -978,6 +1039,8 @@ func TestCreateFormSwitchingRepositoryClearsReviewersHeadBaseAndAutocompleteCach
 // (KindNewPR drafts are scoped by repository, not by an existing pull
 // request), so discarding the form is the draft's only cleanup path.
 func TestCreateFormDiscardDeletesBodyDraft(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 
@@ -1007,6 +1070,8 @@ func TestCreateFormDiscardDeletesBodyDraft(t *testing.T) {
 // currently chosen repository's draft; the "p" list never shows KindNewPR
 // drafts) would ever delete it again.
 func TestCreateFormSwitchingRepositoryDeletesPreviousRepositoryBodyDraft(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repoA := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	repoB := model.RepoRef{Host: "github.com", Owner: "acme", Name: "gadgets"}
@@ -1036,6 +1101,8 @@ func TestCreateFormSwitchingRepositoryDeletesPreviousRepositoryBodyDraft(t *test
 // opening the composer before one is chosen would file the draft under a
 // zero-value key that no later form could find.
 func TestOpenCreatePRBodyComposerRequiresRepositoryChosen(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 
@@ -1058,6 +1125,8 @@ func TestOpenCreatePRBodyComposerRequiresRepositoryChosen(t *testing.T) {
 // trailing whitespace (easy to introduce via autocomplete/copy-paste)
 // reached GitHub unchanged.
 func TestSubmitCreateFormTrimsHeadBaseTitle(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -1089,6 +1158,8 @@ func TestSubmitCreateFormTrimsHeadBaseTitle(t *testing.T) {
 // autocomplete of their own (Title/Draft) — so suggesting is always false
 // here and every Up/Down is simply rewritten to Backtab/Tab.
 func TestCreateFormArrowKeysMoveBetweenTitleAndDraft(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 
@@ -1121,6 +1192,8 @@ func TestCreateFormArrowKeysMoveBetweenTitleAndDraft(t *testing.T) {
 // drop-down with Esc must not reopen it, or the next Tab would move through
 // the reappeared candidates instead of to the Head field.
 func TestCreateFormRepoListArrivingAfterEscKeepsDropDownClosed(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -1142,6 +1215,7 @@ func TestCreateFormRepoListArrivingAfterEscKeepsDropDownClosed(t *testing.T) {
 // not reopen it when it resolves, or the next Tab would move through the
 // candidates instead of to the Base field.
 func TestCreateFormHeadResultsAfterEscKeepDropDownClosed(t *testing.T) {
+	// Not parallel: overwrites the package-level createFormBranchDebounce.
 	old := createFormBranchDebounce
 	createFormBranchDebounce = 5 * time.Millisecond
 	t.Cleanup(func() { createFormBranchDebounce = old })
@@ -1176,6 +1250,8 @@ func TestCreateFormHeadResultsAfterEscKeepDropDownClosed(t *testing.T) {
 // Repository drop-down still shows the "(loading repositories…)"
 // placeholder, the list resolving replaces it with the real candidates.
 func TestCreateFormRepoListArrivingWhileShownRefreshesDropDown(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -1196,6 +1272,8 @@ func TestCreateFormRepoListArrivingWhileShownRefreshesDropDown(t *testing.T) {
 // TestCreateFormCtrlIMovesToTheNextField: a CSI-u terminal reports Ctrl-I as
 // KeyCtrlI, where a legacy one sends Tab, and the form only reacts to KeyTab.
 func TestCreateFormCtrlIMovesToTheNextField(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 
@@ -1213,6 +1291,8 @@ func TestCreateFormCtrlIMovesToTheNextField(t *testing.T) {
 // TestCreateFormCtrlBracketClosesTheDropDownWithoutTyping: a CSI-u terminal
 // reports Ctrl-[ as a '[' rune, which must not reach the focused field.
 func TestCreateFormCtrlBracketClosesTheDropDownWithoutTyping(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: fixtureRef(1).Repo}})
 
@@ -1234,6 +1314,8 @@ func TestCreateFormCtrlBracketClosesTheDropDownWithoutTyping(t *testing.T) {
 // TestConfirmDialogCtrlBracketCancels: the confirm dialog hands the raw event
 // to tview.Modal, so Ctrl-[ must already be Esc by then.
 func TestConfirmDialogCtrlBracketCancels(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 	var confirmed bool
 	act(app.app, func() { app.showConfirm("Sure?", "Yes", func() { confirmed = true }) })
@@ -1253,6 +1335,8 @@ func TestConfirmDialogCtrlBracketCancels(t *testing.T) {
 // KeyCtrlH, where a legacy one sends Backspace, and tview only deletes on the
 // latter.
 func TestCreateFormCtrlHDeletesInATextField(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 
@@ -1277,6 +1361,8 @@ func TestCreateFormCtrlHDeletesInATextField(t *testing.T) {
 // as KeyCtrlM, where a legacy one sends Enter, and tview.Button only reacts to
 // the latter.
 func TestCreateFormCtrlMPressesTheFocusedButton(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 
@@ -1297,6 +1383,8 @@ func TestCreateFormCtrlMPressesTheFocusedButton(t *testing.T) {
 // keys as Ctrl-modified runes, which tview would type; a legacy terminal sends
 // a control byte or nothing, so no text appears there.
 func TestCreateFormCtrlPunctuationTypesNothing(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 
@@ -1323,6 +1411,8 @@ func TestCreateFormCtrlPunctuationTypesNothing(t *testing.T) {
 // TestComposerInsertModeCtrlHAndCtrlMEditTheText: the composer forwards the
 // raw event to tview.TextArea, so both keys must already be rewritten by then.
 func TestComposerInsertModeCtrlHAndCtrlMEditTheText(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
 	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
@@ -1353,6 +1443,8 @@ func TestComposerInsertModeCtrlHAndCtrlMEditTheText(t *testing.T) {
 // reaches the first button, and Up from a button returns to the field
 // above.
 func TestCreateFormArrowKeysReachButtonsAndBack(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 
@@ -1383,6 +1475,8 @@ func TestCreateFormArrowKeysReachButtonsAndBack(t *testing.T) {
 // and leaving focus right where it was — after which the drop-down is
 // closed, so a following Down moves to the next field like normal.
 func TestCreateFormRepoAutocompleteTabNavigatesCandidatesEnterSelects(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories([]model.RepositorySummary{
 		{Ref: model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}, ID: "R_1", DefaultBranch: "main"},
@@ -1434,6 +1528,8 @@ func TestCreateFormRepoAutocompleteTabNavigatesCandidatesEnterSelects(t *testing
 // (and focus) untouched; only a second Esc, now that nothing is shown,
 // reaches the real cancel path.
 func TestCreateFormRepoAutocompleteEscClosesListNotForm(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 
@@ -1456,6 +1552,8 @@ func TestCreateFormRepoAutocompleteEscClosesListNotForm(t *testing.T) {
 // scheduleCreateFormPreview's own immediate (non-debounced) placeholder
 // while nothing has been chosen yet.
 func TestCreateFormPreviewShowsIncompleteHintInitially(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendRune(app.app, 'n')
@@ -1472,6 +1570,7 @@ func TestCreateFormPreviewShowsIncompleteHintInitially(t *testing.T) {
 // fired once the repository, head, and base are all set, and
 // renderCompareResult's own file-header/patch-line rendering of its result.
 func TestCreateFormPreviewRendersFileHeaderAndPatchLines(t *testing.T) {
+	// Not parallel: overwrites the package-level createFormPreviewDebounce.
 	old := createFormPreviewDebounce
 	createFormPreviewDebounce = 5 * time.Millisecond
 	t.Cleanup(func() { createFormPreviewDebounce = old })
@@ -1523,6 +1622,8 @@ func TestCreateFormPreviewRendersFileHeaderAndPatchLines(t *testing.T) {
 // (the same helper renderCompareResult uses) rather than hardcoded, so this
 // stays correct if theme.Success/Error/Info's own colours ever change.
 func TestRenderCompareResult(t *testing.T) {
+	t.Parallel()
+
 	addTag := styleColorTag(theme.Success)
 	delTag := styleColorTag(theme.Error)
 
@@ -1588,6 +1689,7 @@ func TestRenderCompareResult(t *testing.T) {
 // TestCreateFormPreviewShowsErrorOnFailure covers applyCreateFormPreview's
 // own error rendering.
 func TestCreateFormPreviewShowsErrorOnFailure(t *testing.T) {
+	// Not parallel: overwrites the package-level createFormPreviewDebounce.
 	old := createFormPreviewDebounce
 	createFormPreviewDebounce = 5 * time.Millisecond
 	t.Cleanup(func() { createFormPreviewDebounce = old })
@@ -1615,6 +1717,8 @@ func TestCreateFormPreviewShowsErrorOnFailure(t *testing.T) {
 // TestCreateFormCtrlWLFocusesPreviewHReturnsToForm covers Ctrl-w l/h moving
 // focus between the form and its own diff preview.
 func TestCreateFormCtrlWLFocusesPreviewHReturnsToForm(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendRune(app.app, 'n')
@@ -1637,6 +1741,8 @@ func TestCreateFormCtrlWLFocusesPreviewHReturnsToForm(t *testing.T) {
 // different meaning while the preview has focus: it must return focus to
 // the form instead of triggering cancelCreateForm's own discard confirm.
 func TestCreateFormEscOnPreviewReturnsFocusInsteadOfCancelling(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 
 	sendRune(app.app, 'n')
@@ -1662,6 +1768,8 @@ func TestCreateFormEscOnPreviewReturnsFocusInsteadOfCancelling(t *testing.T) {
 // 80x24 terminal: its fixed height must count the form's own border
 // padding, and the four buttons must fit its left column.
 func TestCreateFormShowsButtonsWithFirstField(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, screen := newTestApp(t, nil)
 	fake.SetViewerRepositories(nil)
 	sendRune(app.app, 'n')

@@ -11,6 +11,8 @@ import (
 )
 
 func TestSmartcase(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		pattern string
@@ -46,6 +48,8 @@ func typeString(app *App, s string) {
 }
 
 func TestDiffSearchInvalidPatternToasts(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 	focusDiffViewForTest(t, app)
 
@@ -65,6 +69,8 @@ func TestDiffSearchInvalidPatternToasts(t *testing.T) {
 // not the currently open pkg/example.go, so submitting it must open that
 // file and land the cursor on its matching line.
 func TestDiffSearchJumpsAcrossFiles(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 	focusDiffViewForTest(t, app)
 
@@ -84,6 +90,8 @@ func TestDiffSearchJumpsAcrossFiles(t *testing.T) {
 // across the whole diff: submitting it already lands the cursor on that
 // match, so a further "n" has nowhere to go but wrap back to itself.
 func TestDiffSearchNextWrapsWithToast(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 	focusDiffViewForTest(t, app)
 
@@ -107,6 +115,8 @@ func TestDiffSearchNextWrapsWithToast(t *testing.T) {
 // keeps the match list, so a following "n" still jumps and turns the
 // highlight back on.
 func TestDiffSearchEscClearsHighlightOnly(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 	focusDiffViewForTest(t, app)
 
@@ -127,6 +137,8 @@ func TestDiffSearchEscClearsHighlightOnly(t *testing.T) {
 // binding: "/" with the tree (not the diff) focused still opens the search
 // and, once submitted, returns focus to the tree rather than stealing it.
 func TestDiffSearchFromTreeFocus(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 	waitFor(t, app.app, func() bool { return app.app.GetFocus() == app.treeView })
 
@@ -147,6 +159,8 @@ func TestDiffSearchFromTreeFocus(t *testing.T) {
 // a stale highlight or jumps into a file that may not even exist on the
 // newly opened pull request.
 func TestDiffSearchIsClearedOnPullRequestSwitch(t *testing.T) {
+	t.Parallel()
+
 	app, fake, _, _ := openFilesTabForFixture(t)
 	focusDiffViewForTest(t, app)
 
@@ -176,6 +190,8 @@ func TestDiffSearchIsClearedOnPullRequestSwitch(t *testing.T) {
 // synchronously before its own network fetch resolves), which must not
 // drop an active search.
 func TestDiffSearchSurvivesSamePRChange(t *testing.T) {
+	t.Parallel()
+
 	app, fake, _, ref := openFilesTabForFixture(t)
 	focusDiffViewForTest(t, app)
 
@@ -209,6 +225,8 @@ func TestDiffSearchSurvivesSamePRChange(t *testing.T) {
 // must update searchMatches to reflect it, not leave the search frozen at
 // whatever it matched before.
 func TestDiffSearchRecomputesOnFilesReload(t *testing.T) {
+	t.Parallel()
+
 	app, fake, _, ref := openFilesTabForFixture(t)
 	focusDiffViewForTest(t, app)
 
@@ -244,6 +262,8 @@ func TestDiffSearchRecomputesOnFilesReload(t *testing.T) {
 // also running, must only end the selection — the search highlight needs
 // its own, separate Esc afterward.
 func TestDiffSearchEscInVisualOnlyEndsSelection(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 	focusDiffViewForTest(t, app)
 
@@ -271,6 +291,8 @@ func TestDiffSearchEscInVisualOnlyEndsSelection(t *testing.T) {
 // empty input, not the last pattern searched for, so the user is never
 // stuck backspacing an old keyword before typing a new one.
 func TestDiffSearchReopensEmpty(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 	focusDiffViewForTest(t, app)
 
@@ -297,6 +319,8 @@ func TestDiffSearchReopensEmpty(t *testing.T) {
 // TestDiffViewSearchCurrentHighlightsOnlyTheCurrentMatch — to the second,
 // without leaving the line at all.
 func TestDiffSearchNextStepsToSecondMatchOnSameLine(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := openFilesTabForFixture(t)
 	focusDiffViewForTest(t, app)
 
@@ -329,6 +353,8 @@ func TestDiffSearchNextStepsToSecondMatchOnSameLine(t *testing.T) {
 // current match: CursorLine says the left line, so the step must start from
 // the match itself or it would find the same one again.
 func TestDiffSearchNextDuringSplitVisualReachesTheMatchOnTheOtherSide(t *testing.T) {
+	t.Parallel()
+
 	const patch = "@@ -1,2 +1,2 @@\n-xa\n-xb\n+yc\n+yd\n"
 	pr := func(ref model.PRRef) model.PullRequest {
 		p := fixtureFilesPR(ref)

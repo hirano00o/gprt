@@ -25,6 +25,8 @@ import (
 // confirm (any showConfirm caller would do), since showConfirm itself
 // carries the fix (modal.SetFocus(1)) all of them share.
 func TestShowConfirmDefaultsFocusToCancelNotConfirmLabel(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, ownCommentPR(ref))
@@ -56,6 +58,8 @@ func TestShowConfirmDefaultsFocusToCancelNotConfirmLabel(t *testing.T) {
 // page stays mounted), "Cancel" returns focus to it, and "Quit" still
 // quits the app despite the merge dialog being stacked underneath.
 func TestCtrlCWhileMutatingOverMergeDialogStacksAndQuitStillWorks(t *testing.T) {
+	t.Parallel()
+
 	app, done, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, closablePR(ref))
@@ -98,6 +102,8 @@ func TestCtrlCWhileMutatingOverMergeDialogStacksAndQuitStillWorks(t *testing.T) 
 // is what closePendingList and the store-event rebuild checks now key on
 // — see closePendingList's own doc comment).
 func TestCtrlCWhileMutatingOverPendingListReturnsOnCancel(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 
@@ -129,6 +135,8 @@ func TestCtrlCWhileMutatingOverPendingListReturnsOnCancel(t *testing.T) {
 // TestCtrlCWhileMutatingOverPendingListReturnsOnCancel for the "t" review-
 // threads list.
 func TestCtrlCWhileMutatingOverThreadListReturnsOnCancel(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 
@@ -161,6 +169,8 @@ func TestCtrlCWhileMutatingOverThreadListReturnsOnCancel(t *testing.T) {
 // focus to editlabels itself (not fall through to the form underneath it),
 // and the edit form's own page must still be mounted below both.
 func TestCtrlCWhileMutatingOverEditLabelsReturnsOnCancel(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, editablePR(ref))
@@ -203,6 +213,8 @@ func TestCtrlCWhileMutatingOverEditLabelsReturnsOnCancel(t *testing.T) {
 // choosing "Delete" on it afterwards still discards the pending review and
 // returns to the pending list.
 func TestCtrlCWhileMutatingOverPendingDeleteConfirmStacksThenBothStillWork(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := fixtureDetailPR(ref)
@@ -251,6 +263,8 @@ func TestCtrlCWhileMutatingOverPendingDeleteConfirmStacksThenBothStillWork(t *te
 // "Quit" still quits despite the delete-comment confirm sitting underneath,
 // unresolved.
 func TestCtrlCWhileMutatingOverPlainConfirmStacksAndQuitStillWorks(t *testing.T) {
+	t.Parallel()
+
 	app, done, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, ownCommentPR(ref))
@@ -281,6 +295,8 @@ func TestCtrlCWhileMutatingOverPlainConfirmStacksAndQuitStillWorks(t *testing.T)
 // "Quit anyway?" confirm is already the top of App.confirms must not push
 // a second copy of it.
 func TestSecondCtrlCWhileQuitConfirmShownDoesNotStackAnother(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 
@@ -313,6 +329,8 @@ func TestSecondCtrlCWhileQuitConfirmShownDoesNotStackAnother(t *testing.T) {
 // (Cancel), a.overlay must be "" with focus on a real pane, not left
 // pointing at the now-gone merge dialog.
 func TestConfirmStackedOverMergeDialogStaysOnTopWhenPRSwitchCloses(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref1 := fixtureRef(1)
 	openDetailForComposer(t, app, fake, closablePR(ref1))
@@ -359,6 +377,8 @@ func TestConfirmStackedOverMergeDialogStaysOnTopWhenPRSwitchCloses(t *testing.T)
 // top of it — not silently skipped merely because a.overlay currently
 // reads "confirm" rather than "pending".
 func TestConfirmStackedOverPendingListStillAppliesStoreRefresh(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(ref))
@@ -401,6 +421,8 @@ func TestConfirmStackedOverPendingListStillAppliesStoreRefresh(t *testing.T) {
 // Cancel afterwards lands on a real pane rather than the composer's
 // now-detached text area.
 func TestConfirmOverComposerStaysOnTopWhenPRSwitchClosesComposer(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, fixtureDetailPR(fixtureRef(1)))
 	sendRune(app.app, 'c')
@@ -437,6 +459,8 @@ func TestConfirmOverComposerStaysOnTopWhenPRSwitchClosesComposer(t *testing.T) {
 // Cancel then returns to the new form rather than the discarded
 // placeholder.
 func TestConfirmStackedOverMergeLoadingStaysOnTopWhenFormResolves(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, closablePR(ref))

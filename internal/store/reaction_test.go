@@ -14,6 +14,8 @@ import (
 // TestAddComment_NoPullRequestOpen_EmitsError: nothing is enqueued, and no
 // GitHub call is ever made, when no pull request is open.
 func TestToggleReaction_NoPullRequestOpen_EmitsError(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -37,6 +39,8 @@ func TestToggleReaction_NoPullRequestOpen_EmitsError(t *testing.T) {
 // simplest subject location: the pull request itself, with no prior
 // reaction of the given content, decides AddReaction from local state.
 func TestToggleReaction_OnPullRequest_NotYetReacted_CallsAddReaction(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -71,6 +75,8 @@ func TestToggleReaction_OnPullRequest_NotYetReacted_CallsAddReaction(t *testing.
 // AddReaction's mirror: ViewerHasReacted already true locally decides
 // RemoveReaction.
 func TestToggleReaction_OnPullRequest_AlreadyReacted_CallsRemoveReaction(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -109,6 +115,8 @@ func TestToggleReaction_OnPullRequest_AlreadyReacted_CallsRemoveReaction(t *test
 // comment's ReactionGroups being replaced copy-on-write, without disturbing
 // other Timeline entries.
 func TestToggleReaction_IssueCommentInTimeline(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -159,6 +167,8 @@ func TestToggleReaction_IssueCommentInTimeline(t *testing.T) {
 // must be updated together (see docs/DESIGN.md's PullRequest.LatestReviews
 // bullet).
 func TestToggleReaction_ReviewInTimelineAndLatestReviews(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -203,6 +213,8 @@ func TestToggleReaction_ReviewInTimelineAndLatestReviews(t *testing.T) {
 // TestToggleReaction_ReviewCommentInThread covers a review comment nested
 // in ReviewThreads, without disturbing sibling comments or threads.
 func TestToggleReaction_ReviewCommentInThread(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -245,6 +257,8 @@ func TestToggleReaction_ReviewCommentInThread(t *testing.T) {
 // the prepare-time failure path: no known subject matches, so nothing is
 // sent to GitHub.
 func TestToggleReaction_SubjectNotFound_FailsLocallyWithoutGitHubCall(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -275,6 +289,8 @@ func TestToggleReaction_SubjectNotFound_FailsLocallyWithoutGitHubCall(t *testing
 // finished and the second reaches the front of the queue - never at
 // enqueue time.
 func TestQueuedToggleReaction_SecondPrepareSeesFirstsAppliedState(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -317,6 +333,8 @@ func TestQueuedToggleReaction_SecondPrepareSeesFirstsAppliedState(t *testing.T) 
 // for reactions: the current pull request changes after enqueue but before
 // this mutation's prepare runs.
 func TestToggleReaction_TargetChangedBeforeStart_NoGitHubCallEmitsError(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -364,6 +382,8 @@ func TestToggleReaction_TargetChangedBeforeStart_NoGitHubCallEmitsError(t *testi
 // actually sent) mutation must still trigger the refetch every finished
 // mutation that reached GitHub triggers.
 func TestToggleReaction_Error_KeepsStateEmitsEventErrorAndRefetches(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()

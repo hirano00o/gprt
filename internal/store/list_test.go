@@ -87,6 +87,8 @@ func containsItemID(rows []Row, id string) bool {
 }
 
 func TestLoadList_CacheFirstThenNetworkReplacesStaleRows(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -127,6 +129,8 @@ func TestLoadList_CacheFirstThenNetworkReplacesStaleRows(t *testing.T) {
 }
 
 func TestLoadList_ForceSkipsCache(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -145,6 +149,8 @@ func TestLoadList_ForceSkipsCache(t *testing.T) {
 }
 
 func TestLoadList_GenerationDrop(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -190,6 +196,8 @@ func TestLoadList_GenerationDrop(t *testing.T) {
 }
 
 func TestLoadMore_InFlightDedup(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -231,6 +239,8 @@ func TestLoadMore_InFlightDedup(t *testing.T) {
 }
 
 func TestLoadMore_AppendsAndUpdatesCursor(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -272,6 +282,8 @@ func TestLoadMore_AppendsAndUpdatesCursor(t *testing.T) {
 }
 
 func TestLoadList_ErrorKeepsPreviousItemsAndEmitsError(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -313,6 +325,8 @@ func TestLoadList_ErrorKeepsPreviousItemsAndEmitsError(t *testing.T) {
 }
 
 func TestRows_DedupeAcrossSectionsInPriorityOrder(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	s := newTestStore(t, cfg, newFakeGitHub(), newFakeDispatcher())
 
@@ -332,6 +346,8 @@ func TestRows_DedupeAcrossSectionsInPriorityOrder(t *testing.T) {
 }
 
 func TestRows_SortedByUpdatedAtDesc(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	s := newTestStore(t, cfg, newFakeGitHub(), newFakeDispatcher())
 
@@ -352,6 +368,8 @@ func TestRows_SortedByUpdatedAtDesc(t *testing.T) {
 }
 
 func TestRows_OmitsSectionsWithNoMatchingItems(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	s := newTestStore(t, cfg, newFakeGitHub(), newFakeDispatcher())
 
@@ -361,6 +379,8 @@ func TestRows_OmitsSectionsWithNoMatchingItems(t *testing.T) {
 }
 
 func TestStartAutoRefresh_DispatchesOnTick(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -386,6 +406,8 @@ func TestStartAutoRefresh_DispatchesOnTick(t *testing.T) {
 }
 
 func TestFetchSection_RecoversFromPanicAndEmitsError(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -430,6 +452,8 @@ func TestFetchSection_RecoversFromPanicAndEmitsError(t *testing.T) {
 }
 
 func TestFetchViewer_RecoversFromPanicAndEmitsError(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -458,6 +482,8 @@ func TestFetchViewer_RecoversFromPanicAndEmitsError(t *testing.T) {
 }
 
 func TestStartList_RetriesViewerWhenLoginUnknown(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -497,6 +523,8 @@ func TestStartList_RetriesViewerWhenLoginUnknown(t *testing.T) {
 }
 
 func TestStartList_DoesNotDuplicateViewerFetchAlreadyInFlight(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -528,6 +556,8 @@ func TestStartList_DoesNotDuplicateViewerFetchAlreadyInFlight(t *testing.T) {
 }
 
 func TestCacheSectionPage_SkippedUntilViewerConfirmed(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -553,6 +583,8 @@ func TestCacheSectionPage_SkippedUntilViewerConfirmed(t *testing.T) {
 }
 
 func TestFetchViewer_LoginMismatchDiscardsSeededRows(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -591,6 +623,8 @@ func TestFetchViewer_LoginMismatchDiscardsSeededRows(t *testing.T) {
 }
 
 func TestCacheErrors_LoggedOncePerStore(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	cacheStore, err := cache.New(dir)
 	if err != nil {
@@ -640,6 +674,8 @@ func TestCacheErrors_LoggedOncePerStore(t *testing.T) {
 }
 
 func TestSetFilter_RevertsToConfigStateWhenNoStateQualifier(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default() // state: open
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -660,6 +696,8 @@ func TestSetFilter_RevertsToConfigStateWhenNoStateQualifier(t *testing.T) {
 }
 
 func TestSetFilter_UnknownStateEmitsErrorAndIsIgnored(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -694,6 +732,8 @@ func TestSetFilter_UnknownStateEmitsErrorAndIsIgnored(t *testing.T) {
 }
 
 func TestSetFilter_StateChangeMarksSectionsStaleImmediately(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -725,6 +765,8 @@ func TestSetFilter_StateChangeMarksSectionsStaleImmediately(t *testing.T) {
 // re-converges on the true current set at its previous depth, instead of
 // grafting old, possibly-stale tail items onto the new page 1.
 func TestApplyFetchResult_RefreshChainsToMatchPreviousDepth(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -786,6 +828,8 @@ func TestApplyFetchResult_RefreshChainsToMatchPreviousDepth(t *testing.T) {
 // single-page case of the same fix: a PR that disappeared from the search
 // results must not linger just because it was shown before.
 func TestApplyFetchResult_RefreshDropsItemsNoLongerInPageOne(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -815,6 +859,8 @@ func TestApplyFetchResult_RefreshDropsItemsNoLongerInPageOne(t *testing.T) {
 // partway through the automatic page-chaining leaves whatever was
 // successfully re-fetched in place and does not retry indefinitely.
 func TestApplyFetchResult_RefreshChainStopsOnError(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -873,6 +919,8 @@ func TestApplyFetchResult_RefreshChainStopsOnError(t *testing.T) {
 // overlap with already-held items (for example after a refresh shifted
 // page boundaries) must not duplicate a row.
 func TestLoadMore_AppendDedupesAgainstExistingItems(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -911,6 +959,8 @@ func TestLoadMore_AppendDedupesAgainstExistingItems(t *testing.T) {
 }
 
 func TestFetchSection_LateGenerationResultDoesNotCorruptNewGenerationInFlight(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -969,6 +1019,8 @@ func TestFetchSection_LateGenerationResultDoesNotCorruptNewGenerationInFlight(t 
 }
 
 func TestLoadMore_DoesNotCachePagesBeyondPageOne(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1008,6 +1060,8 @@ func TestLoadMore_DoesNotCachePagesBeyondPageOne(t *testing.T) {
 }
 
 func TestReload_InvalidatesSearchCache(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1039,6 +1093,8 @@ func TestReload_InvalidatesSearchCache(t *testing.T) {
 }
 
 func TestRefresh_DoesNotInvalidateSearchCache(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1067,6 +1123,8 @@ func TestRefresh_DoesNotInvalidateSearchCache(t *testing.T) {
 }
 
 func TestStop_CancelledFetchIsSilent(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.Default()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()

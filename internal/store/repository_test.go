@@ -14,6 +14,8 @@ func repoMetadataTestRepo() model.RepoRef {
 }
 
 func TestStore_EnsureRepositoryMetadata_FetchesAndAppliesAllThree(t *testing.T) {
+	t.Parallel()
+
 	fake := newFakeGitHub()
 	fake.setRepositoryFunc(func(context.Context, model.RepoRef) (model.RepositoryInfo, model.RateLimit, error) {
 		return model.RepositoryInfo{ID: "R_1", DefaultBranch: "main"}, model.RateLimit{Remaining: 100, Known: true}, nil
@@ -58,6 +60,8 @@ func TestStore_EnsureRepositoryMetadata_FetchesAndAppliesAllThree(t *testing.T) 
 }
 
 func TestStore_EnsureRepositoryMetadata_NotYetLoaded(t *testing.T) {
+	t.Parallel()
+
 	s := newTestStore(t, config.Default(), newFakeGitHub(), newFakeDispatcher())
 
 	repo := repoMetadataTestRepo()
@@ -73,6 +77,8 @@ func TestStore_EnsureRepositoryMetadata_NotYetLoaded(t *testing.T) {
 }
 
 func TestStore_EnsureRepositoryMetadata_SkipsWhenFresh(t *testing.T) {
+	t.Parallel()
+
 	fake := newFakeGitHub()
 	disp := newFakeDispatcher()
 	s := newTestStore(t, config.Default(), fake, disp)
@@ -92,6 +98,8 @@ func TestStore_EnsureRepositoryMetadata_SkipsWhenFresh(t *testing.T) {
 }
 
 func TestStore_EnsureRepositoryMetadata_RetriesAfterFailure(t *testing.T) {
+	t.Parallel()
+
 	fake := newFakeGitHub()
 	wantErr := errors.New("boom")
 	fake.setRepositoryFunc(func(context.Context, model.RepoRef) (model.RepositoryInfo, model.RateLimit, error) {
@@ -117,6 +125,8 @@ func TestStore_EnsureRepositoryMetadata_RetriesAfterFailure(t *testing.T) {
 }
 
 func TestStore_EnsureRepositoryMetadata_DedupesInFlight(t *testing.T) {
+	t.Parallel()
+
 	fake := newFakeGitHub()
 	block := make(chan struct{})
 	fake.setRepositoryFunc(func(context.Context, model.RepoRef) (model.RepositoryInfo, model.RateLimit, error) {

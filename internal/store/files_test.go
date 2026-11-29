@@ -64,6 +64,8 @@ func expandGapFixtureHeadLines() []string {
 }
 
 func TestLoadFiles_CacheFirstThenConfirmedBy304(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -115,6 +117,8 @@ func TestLoadFiles_CacheFirstThenConfirmedBy304(t *testing.T) {
 }
 
 func TestLoadFiles_200ReplacesStalePage(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -152,6 +156,8 @@ func TestLoadFiles_200ReplacesStalePage(t *testing.T) {
 }
 
 func TestLoadFiles_SequentialPaginationUntilNoNextPage(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -198,6 +204,8 @@ func TestLoadFiles_SequentialPaginationUntilNoNextPage(t *testing.T) {
 }
 
 func TestLoadFiles_ParseErrorKeptPerFileOthersFine(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -229,6 +237,8 @@ func TestLoadFiles_ParseErrorKeptPerFileOthersFine(t *testing.T) {
 }
 
 func TestLoadFiles_HighlightResultsAppliedAndDroppedOnGenerationChange(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -256,6 +266,8 @@ func TestLoadFiles_HighlightResultsAppliedAndDroppedOnGenerationChange(t *testin
 }
 
 func TestLoadFiles_HighlightPoolCancelledOnClosePR(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -297,6 +309,8 @@ func TestLoadFiles_HighlightPoolCancelledOnClosePR(t *testing.T) {
 // flaky black-box test; asserting the context itself is cancelled is the
 // deterministic proxy for it.
 func TestClosePR_CancelsFilesContext(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -324,6 +338,8 @@ func TestClosePR_CancelsFilesContext(t *testing.T) {
 }
 
 func TestOpenPR_HeadOIDChangeReloadsFilesForcingReload(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -369,6 +385,8 @@ func TestOpenPR_HeadOIDChangeReloadsFilesForcingReload(t *testing.T) {
 // filesHeadOID != CurrentPR().HeadOID itself and force a reload
 // regardless of its own force argument.
 func TestLoadFiles_ForcesReloadWithoutCacheWhenHeadOIDAlreadyChanged(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -420,6 +438,8 @@ func TestLoadFiles_ForcesReloadWithoutCacheWhenHeadOIDAlreadyChanged(t *testing.
 }
 
 func TestReload_ReloadsFiles(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -450,6 +470,8 @@ func TestReload_ReloadsFiles(t *testing.T) {
 // review item 17: ReloadPR/Reload ("R") must not fetch any files page for
 // a pull request whose Files tab was never opened (filesStarted == false).
 func TestReloadPR_DoesNotLoadFilesWhenNeverOpened(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -468,6 +490,8 @@ func TestReloadPR_DoesNotLoadFilesWhenNeverOpened(t *testing.T) {
 }
 
 func TestLoadFiles_IdempotentForSameHeadOIDUnlessForced(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -494,6 +518,8 @@ func TestLoadFiles_IdempotentForSameHeadOIDUnlessForced(t *testing.T) {
 }
 
 func TestLoadFiles_SkipsHighlightingFilesWithoutPatch(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -526,6 +552,8 @@ func TestLoadFiles_SkipsHighlightingFilesWithoutPatch(t *testing.T) {
 // standing error's *previous pages* is TestLoadFiles_ResumesFromFailedPageOnRetry
 // (review item 4).
 func TestLoadFiles_ErrorSetsErr(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -550,6 +578,8 @@ func TestLoadFiles_ErrorSetsErr(t *testing.T) {
 }
 
 func TestFileByPath(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -578,6 +608,8 @@ func TestFileByPath(t *testing.T) {
 // see the identical reasoning ClosePR already applied) so a files spinner
 // never survives a PR switch.
 func TestOpenPR_EmitsFilesLoadingChangedWhenSwitchingWhileFilesLoading(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref1 := filesTestRef()
@@ -634,6 +666,7 @@ func manyHunksPatch(n int) string {
 // hold and nothing at all is draining highlightQueue (a stand-in for
 // "every worker blocked").
 func TestEnqueueHighlightJobs_NeverBlocksTheUIGoroutine(t *testing.T) {
+	// Not parallel: overwrites the package-level filesHighlightQueueSize.
 	oldSize := filesHighlightQueueSize
 	filesHighlightQueueSize = 1
 	defer func() { filesHighlightQueueSize = oldSize }()
@@ -677,6 +710,8 @@ func TestEnqueueHighlightJobs_NeverBlocksTheUIGoroutine(t *testing.T) {
 // filesHighlightPending/filesPendingByID permanently overstating the
 // outstanding work for ids that no longer exist in s.files.
 func TestReplaceFilesPage_DropsStalePendingCountForReplacedEntries(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -710,6 +745,8 @@ func TestReplaceFilesPage_DropsStalePendingCountForReplacedEntries(t *testing.T)
 // replaceFilesPage already replaced it with a same-path, different-id
 // entry) must not be applied to the replacement.
 func TestApplyHighlightResult_DiscardsResultForReplacedFileID(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -743,6 +780,8 @@ func TestApplyHighlightResult_DiscardsResultForReplacedFileID(t *testing.T) {
 // subscriber may react to that event by calling ClosePR synchronously,
 // which nils s.current - dereferencing it afterward would panic.
 func TestFetchFilesPage_SubscriberClosingPRDuringLoadingEmitDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -775,6 +814,8 @@ func TestFetchFilesPage_SubscriberClosingPRDuringLoadingEmitDoesNotPanic(t *test
 // before continuing to page 2 - otherwise it would fetch another page
 // under a superseded (and, after ClosePR, cancelled) generation.
 func TestApplyFilesPageResult_SubscriberClosingPRDuringEmitStopsPagination(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -828,6 +869,8 @@ func TestApplyFilesPageResult_SubscriberClosingPRDuringEmitStopsPagination(t *te
 // nothing is loading should retry starting at the next unfetched page,
 // keeping the pages already loaded.
 func TestLoadFiles_ResumesFromFailedPageOnRetry(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -874,6 +917,8 @@ func TestLoadFiles_ResumesFromFailedPageOnRetry(t *testing.T) {
 // item 4's second half: recomputeLastErr must include filesErr (ranked
 // below detailErr, above section errors).
 func TestLoadFiles_ErrorSurfacesViaLastError(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -897,6 +942,8 @@ func TestLoadFiles_ErrorSurfacesViaLastError(t *testing.T) {
 // HeadOID yet) must not silently no-op forever; it must start once the
 // detail fetch resolves.
 func TestLoadFiles_CalledBeforeDetailResolvesStartsOnceDetailArrives(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -936,6 +983,8 @@ func TestLoadFiles_CalledBeforeDetailResolvesStartsOnceDetailArrives(t *testing.
 // flips FilesState().Stale) must emit EventFilesChanged, not just be a
 // silent internal state change.
 func TestLoadFiles_NotModifiedEmitsFilesChanged(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -973,6 +1022,8 @@ func TestLoadFiles_NotModifiedEmitsFilesChanged(t *testing.T) {
 // to non-nil) must emit EventFilesChanged in addition to EventError, so a
 // UI bound only to the former still learns FilesState().Err changed.
 func TestLoadFiles_ErrorEmitsFilesChanged(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -1000,6 +1051,8 @@ func TestLoadFiles_ErrorEmitsFilesChanged(t *testing.T) {
 // TestLoadFiles_TruncationWarningWhenFewerFilesThanReported is the
 // regression test for review item 7's first half.
 func TestLoadFiles_TruncationWarningWhenFewerFilesThanReported(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -1025,6 +1078,8 @@ func TestLoadFiles_TruncationWarningWhenFewerFilesThanReported(t *testing.T) {
 // TestLoadFiles_NoTruncationWarningWhenCountsMatch is the sibling check to
 // the above: no warning when everything paginated matches ChangedFiles.
 func TestLoadFiles_NoTruncationWarningWhenCountsMatch(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -1048,6 +1103,8 @@ func TestLoadFiles_NoTruncationWarningWhenCountsMatch(t *testing.T) {
 // changing the pull request's own ChangedFiles count, even with an
 // unchanged HeadOID, must reload files.
 func TestRefreshPR_ChangedFilesCountChangeReloadsFilesEvenWithSameHeadOID(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -1082,6 +1139,8 @@ func TestRefreshPR_ChangedFilesCountChangeReloadsFilesEvenWithSameHeadOID(t *tes
 // TestLoadFiles_UnknownRateLimitDoesNotOverwriteStandingValue is the
 // regression test for review item 8.
 func TestLoadFiles_UnknownRateLimitDoesNotOverwriteStandingValue(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -1109,6 +1168,8 @@ func TestLoadFiles_UnknownRateLimitDoesNotOverwriteStandingValue(t *testing.T) {
 // Stop must cancel the files generation's context (which the highlight
 // pool shares - see item 10), not just the list/detail ones.
 func TestStop_CancelsFilesContext(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -1175,6 +1236,8 @@ func recordedMessages(records *[]slog.Record, level slog.Level) []string {
 // 11: a patch that fails to parse is most likely gprt's own bug, so it must
 // be logged at Warn (path + error), not just kept silently on ParseErr.
 func TestLoadFiles_LogsParseErrorAtWarn(t *testing.T) {
+	t.Parallel()
+
 	handler, records := newRecordingHandler()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1227,6 +1290,8 @@ func (f fakeLineHighlighter) Lines(string, []string) ([][]highlight.Token, error
 // review item 12: a highlight.Lines error must be logged at Debug rather
 // than silently discarded.
 func TestProcessHighlightJob_LogsLinesErrorAtDebug(t *testing.T) {
+	t.Parallel()
+
 	handler, records := newRecordingHandler()
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
@@ -1274,6 +1339,8 @@ func TestProcessHighlightJob_LogsLinesErrorAtDebug(t *testing.T) {
 // succeeds, in violation of "at most one page is ever shown but
 // unconfirmed at a time".
 func TestLoadFiles_FailedConfirmationOfCachedPageDiscardsItForRetry(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -1343,6 +1410,8 @@ func TestLoadFiles_FailedConfirmationOfCachedPageDiscardsItForRetry(t *testing.T
 // reflect that immediately - not wait until page 1 happens to resolve and
 // call recomputeLastErr on its own.
 func TestStartFilesFetch_RecomputesLastErrAfterReset(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -1384,6 +1453,8 @@ func TestStartFilesFetch_RecomputesLastErrAfterReset(t *testing.T) {
 // gap, then the trailing gap) with no further network call, ending with
 // every hunk merged into one and fully re-highlighted.
 func TestExpandGap_FetchesMergesHunksReHighlightsAndEmits(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -1477,6 +1548,8 @@ func TestExpandGap_FetchesMergesHunksReHighlightsAndEmits(t *testing.T) {
 // re-highlight: the entry's id must stay the same (no replace-and-reassign,
 // unlike a real expansion), and Tokens must be untouched.
 func TestApplyExpandGap_TrailingGapAlreadyEmptyEmitsEventButNoReHighlight(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -1538,6 +1611,8 @@ func TestApplyExpandGap_TrailingGapAlreadyEmptyEmitsEventButNoReHighlight(t *tes
 // "blob/<sha>" cache key: ExpandGap must apply it synchronously, with no
 // network call at all.
 func TestExpandGap_CacheHitSkipsNetworkOnFreshStore(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -1580,6 +1655,8 @@ func TestExpandGap_CacheHitSkipsNetworkOnFreshStore(t *testing.T) {
 // for the same file while its head-content fetch is still in flight: it
 // must not start a second, redundant network call.
 func TestExpandGap_InFlightFetchIsDeduplicated(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -1619,6 +1696,8 @@ func TestExpandGap_InFlightFetchIsDeduplicated(t *testing.T) {
 // its late result must be discarded without panicking or corrupting the
 // (now empty) files state.
 func TestExpandGap_GenerationMismatchDiscardsLateResult(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -1655,6 +1734,8 @@ func TestExpandGap_GenerationMismatchDiscardsLateResult(t *testing.T) {
 // fetch: it must be reported via EventError, and must leave the file's
 // hunks untouched (nothing to expand from).
 func TestExpandGap_FetchErrorEmitsEventError(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -1696,6 +1777,8 @@ func TestExpandGap_FetchErrorEmitsEventError(t *testing.T) {
 // TestExpandGap_UnknownPathReturnsSyncError covers ExpandGap called for a
 // path with no loaded FileEntry.
 func TestExpandGap_UnknownPathReturnsSyncError(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -1718,6 +1801,8 @@ func TestExpandGap_UnknownPathReturnsSyncError(t *testing.T) {
 // with no head blob (File.SHA == "", for example a rename with no content
 // change): it must fail synchronously, without starting any network call.
 func TestExpandGap_EmptySHAReturnsSyncError(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()
@@ -1749,6 +1834,8 @@ func TestExpandGap_EmptySHAReturnsSyncError(t *testing.T) {
 // third fetch. The fix checks gen first (resetFiles already replaced the
 // whole map, so G1's late result has nothing of its own left to clean up).
 func TestExpandGap_StaleGenerationResultDoesNotClearNewGenerationsInFlightMark(t *testing.T) {
+	t.Parallel()
+
 	gitHub := newFakeGitHub()
 	disp := newFakeDispatcher()
 	ref := filesTestRef()

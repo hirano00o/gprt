@@ -20,6 +20,17 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          # setup-go keys its cache on go.sum alone, so every job shares one
+          # entry that is never re-saved once it exists. It lacks this job's
+          # -race builds, which then took ~40s every run, so this job keeps
+          # its own cache below.
+          cache: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-test-race-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}
       - run: go vet ./...
       - run: go test -race ./...
 

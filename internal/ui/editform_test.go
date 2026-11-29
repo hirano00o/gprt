@@ -30,6 +30,8 @@ func editablePR(ref model.PRRef) model.PullRequest {
 }
 
 func TestOpenEditPRFormRequiresOpenPullRequest(t *testing.T) {
+	t.Parallel()
+
 	app, _, _, _ := newTestApp(t, nil)
 	act(app.app, func() { app.focusDetail() }) // "E" (pr.edit) is bound in ContextPR, not ContextList
 
@@ -42,6 +44,8 @@ func TestOpenEditPRFormRequiresOpenPullRequest(t *testing.T) {
 }
 
 func TestOpenEditPRFormRefusedWhenViewerCannotUpdate(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := editablePR(ref)
@@ -57,6 +61,8 @@ func TestOpenEditPRFormRefusedWhenViewerCannotUpdate(t *testing.T) {
 }
 
 func TestOpenEditPRFormPrefillsTitleBaseDraft(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := editablePR(ref)
@@ -80,6 +86,8 @@ func TestOpenEditPRFormPrefillsTitleBaseDraft(t *testing.T) {
 }
 
 func TestEditFormSaveWithNoChangesToastsNothingToSave(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, editablePR(ref))
@@ -99,6 +107,8 @@ func TestEditFormSaveWithNoChangesToastsNothingToSave(t *testing.T) {
 }
 
 func TestEditFormSaveEnqueuesOnlyChangedTitle(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, editablePR(ref))
@@ -128,6 +138,8 @@ func TestEditFormSaveEnqueuesOnlyChangedTitle(t *testing.T) {
 // verbatim, so accidental leading/trailing whitespace reached GitHub
 // unchanged.
 func TestEditFormSaveTrimsTitleAndBase(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, editablePR(ref))
@@ -158,6 +170,8 @@ func TestEditFormSaveTrimsTitleAndBase(t *testing.T) {
 // timestamps, since the mutation queue's FIFO guarantee (docs/DESIGN.md)
 // is what actually orders them.
 func TestEditFormSaveEnqueuesMetaReviewersDraftInOrder(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := editablePR(ref)
@@ -190,6 +204,8 @@ func TestEditFormSaveEnqueuesMetaReviewersDraftInOrder(t *testing.T) {
 }
 
 func TestEditFormLabelToggleDiffsByID(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := editablePR(ref)
@@ -232,6 +248,8 @@ func TestEditFormLabelToggleDiffsByID(t *testing.T) {
 }
 
 func TestEditFormEscWithNoChangesClosesImmediately(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, editablePR(ref))
@@ -248,6 +266,8 @@ func TestEditFormEscWithNoChangesClosesImmediately(t *testing.T) {
 // TestCreateFormDiscardCancelKeepsFormOnScreen: Cancel on the discard
 // confirm returns to the still-shown edit form, typed changes intact.
 func TestEditFormDiscardCancelKeepsFormOnScreen(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, editablePR(ref))
@@ -270,6 +290,8 @@ func TestEditFormDiscardCancelKeepsFormOnScreen(t *testing.T) {
 }
 
 func TestEditFormEscWithChangesShowsDiscardConfirm(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, editablePR(ref))
@@ -312,6 +334,8 @@ func TestEditFormEscWithChangesShowsDiscardConfirm(t *testing.T) {
 // the (now orphaned) form behind because a.overlay reads "editlabels", not
 // "editform", at that moment.
 func TestEditFormClosesWhenPRSwitchesWhileChildOverlayOpen(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref1 := fixtureRef(1)
 	openDetailForComposer(t, app, fake, editablePR(ref1))
@@ -332,6 +356,8 @@ func TestEditFormClosesWhenPRSwitchesWhileChildOverlayOpen(t *testing.T) {
 }
 
 func TestEditFormSaveFailureKeepsFormOpen(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, editablePR(ref))
@@ -358,6 +384,7 @@ func TestEditFormSaveFailureKeepsFormOpen(t *testing.T) {
 // Store.SearchBranches with the typed text, and the result becomes the
 // popup's next set of suggestions.
 func TestEditFormBaseBranchAutocompleteDebouncesSearchBranches(t *testing.T) {
+	// Not parallel: overwrites the package-level editFormBranchDebounce.
 	old := editFormBranchDebounce
 	editFormBranchDebounce = 10 * time.Millisecond
 	t.Cleanup(func() { editFormBranchDebounce = old })
@@ -391,6 +418,7 @@ func TestEditFormBaseBranchAutocompleteDebouncesSearchBranches(t *testing.T) {
 // reopen it when it resolves, or the next Tab would move through the
 // candidates instead of to the Draft checkbox.
 func TestEditFormBaseResultsAfterEscKeepDropDownClosed(t *testing.T) {
+	// Not parallel: overwrites the package-level editFormBranchDebounce.
 	old := editFormBranchDebounce
 	editFormBranchDebounce = 5 * time.Millisecond
 	t.Cleanup(func() { editFormBranchDebounce = old })
@@ -436,6 +464,7 @@ func TestEditFormBaseResultsAfterEscKeepDropDownClosed(t *testing.T) {
 // prefilled base branch when the form first opens (base = "" here,
 // specifically to keep that one-off call out of this test's own way).
 func TestEditFormBaseBranchAutocompleteDoesNotReTriggerItsOwnDebounce(t *testing.T) {
+	// Not parallel: overwrites the package-level editFormBranchDebounce.
 	old := editFormBranchDebounce
 	editFormBranchDebounce = 5 * time.Millisecond
 	t.Cleanup(func() { editFormBranchDebounce = old })
@@ -477,6 +506,8 @@ func TestEditFormBaseBranchAutocompleteDoesNotReTriggerItsOwnDebounce(t *testing
 // the form, rather than feeding the trailing rune to state the cancel
 // already tore down.
 func TestEditFormAltKeyDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, editablePR(ref))
@@ -497,6 +528,8 @@ func TestEditFormAltKeyDoesNotPanic(t *testing.T) {
 // editFormBranchLastQuery are both "" — to the current, still-nil
 // suggestions, matching zero entries), so no dismissal is needed first.
 func TestEditFormArrowKeysMoveBetweenTitleBaseAndDraft(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, editablePR(ref))
@@ -531,6 +564,8 @@ func TestEditFormArrowKeysMoveBetweenTitleBaseAndDraft(t *testing.T) {
 // TestEditLabelsAltKeyDoesNotPanic mirrors TestEditFormAltKeyDoesNotPanic
 // for routeEditLabelsKey.
 func TestEditLabelsAltKeyDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, editablePR(ref))
@@ -550,6 +585,8 @@ func TestEditLabelsAltKeyDoesNotPanic(t *testing.T) {
 // a plain "q" as a close — the branch most exposed to the Alt+rune
 // expansion pitfall.
 func TestMergeDialogAltKeyDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	openDetailForComposer(t, app, fake, closablePR(ref))
@@ -569,6 +606,8 @@ func TestMergeDialogAltKeyDoesNotPanic(t *testing.T) {
 // a different pull request becomes current, and no store call is made as
 // a result of the switch itself.
 func TestEditFormClosesOnPullRequestSwitchWithNoStoreCall(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref1 := fixtureRef(1)
 	openDetailForComposer(t, app, fake, editablePR(ref1))
@@ -590,6 +629,8 @@ func TestEditFormClosesOnPullRequestSwitchWithNoStoreCall(t *testing.T) {
 // TestMergeDialogClosesOnPullRequestSwitch covers closeMergeDialogIfWrongPR
 // (EventPRChanged), mirroring TestEditFormClosesOnPullRequestSwitchWithNoStoreCall.
 func TestMergeDialogClosesOnPullRequestSwitch(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref1 := fixtureRef(1)
 	openDetailForComposer(t, app, fake, closablePR(ref1))
@@ -629,6 +670,8 @@ func typeIntoComposer(app *App, text string) {
 }
 
 func TestEditFormBodyComposerRoundTripSavesOnlyBody(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	ref := fixtureRef(1)
 	pr := editablePR(ref)
@@ -672,6 +715,8 @@ func TestEditFormBodyComposerRoundTripSavesOnlyBody(t *testing.T) {
 }
 
 func TestEditFormBodyComposerCloseWithoutChangesHasNothingToSave(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	pr := editablePR(fixtureRef(1))
 	pr.Body = "line one\nline two"
@@ -691,6 +736,8 @@ func TestEditFormBodyComposerCloseWithoutChangesHasNothingToSave(t *testing.T) {
 }
 
 func TestSaveEditFormRefusedWhileBodyComposerOpen(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openEditFormBodyComposer(t, app, fake, editablePR(fixtureRef(1)))
 	act(app.app, func() { app.editFormTitleField.SetText("changed") })
@@ -707,6 +754,8 @@ func TestSaveEditFormRefusedWhileBodyComposerOpen(t *testing.T) {
 }
 
 func TestCancelEditFormRefusedWhileBodyComposerOpen(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openEditFormBodyComposer(t, app, fake, editablePR(fixtureRef(1)))
 
@@ -719,6 +768,8 @@ func TestCancelEditFormRefusedWhileBodyComposerOpen(t *testing.T) {
 }
 
 func TestEditFormDiscardDeletesBodyDraft(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openEditFormBodyComposer(t, app, fake, editablePR(fixtureRef(1)))
 	typeIntoComposer(app, "unsaved")
@@ -742,6 +793,8 @@ func TestEditFormDiscardDeletesBodyDraft(t *testing.T) {
 }
 
 func TestEditFormBodyComposerClosesWithFormOnPullRequestSwitch(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openEditFormBodyComposer(t, app, fake, editablePR(fixtureRef(1)))
 
@@ -763,6 +816,8 @@ func TestEditFormBodyComposerClosesWithFormOnPullRequestSwitch(t *testing.T) {
 // on their success must take the composer with it, not leave its Flex
 // orphaned in a slot no longer on screen.
 func TestEditFormBodyComposerClosesWhenSaveFinishes(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openDetailForComposer(t, app, fake, editablePR(fixtureRef(1)))
 	sendRune(app.app, 'E')
@@ -790,6 +845,8 @@ func TestEditFormBodyComposerClosesWhenSaveFinishes(t *testing.T) {
 // form underneath it: cancelling the confirm must not resurrect the gone
 // "editform" overlay.
 func TestCtrlCConfirmOverEditFormBodyComposerSurvivesPullRequestSwitch(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, _ := newTestApp(t, nil)
 	openEditFormBodyComposer(t, app, fake, editablePR(fixtureRef(1)))
 
@@ -820,6 +877,8 @@ func TestCtrlCConfirmOverEditFormBodyComposerSurvivesPullRequestSwitch(t *testin
 // tview.Form's own 1-cell border padding must be part of the form's fixed
 // height, and the five buttons must fit 80 columns.
 func TestEditFormShowsEveryButtonOn80x24(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, screen := newTestApp(t, nil)
 	act(app.app, func() { screen.SetSize(80, 24) })
 	openDetailForComposer(t, app, fake, editablePR(fixtureRef(1)))
@@ -835,6 +894,8 @@ func TestEditFormShowsEveryButtonOn80x24(t *testing.T) {
 // form's fields and buttons so the composer gets the whole page, and
 // closing the composer bringing them back.
 func TestEditFormBodyComposerFillsThePage(t *testing.T) {
+	t.Parallel()
+
 	app, _, fake, screen := newTestApp(t, nil)
 	openEditFormBodyComposer(t, app, fake, editablePR(fixtureRef(1)))
 

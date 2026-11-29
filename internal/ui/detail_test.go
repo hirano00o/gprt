@@ -37,6 +37,8 @@ func findBlock(blocks []widget.Block, id string) (widget.Block, bool) {
 }
 
 func TestBuildPRBlocksEmptyStateVariants(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		state store.DetailState
@@ -87,6 +89,8 @@ func fixtureHeaderPR() *model.PullRequest {
 }
 
 func TestHeaderBlockRendersMetadata(t *testing.T) {
+	t.Parallel()
+
 	pr := fixtureHeaderPR()
 	b := headerBlock(pr, store.DetailState{}, "alice", theme.Unicode())
 
@@ -123,6 +127,8 @@ func TestHeaderBlockRendersMetadata(t *testing.T) {
 }
 
 func TestHeaderBlockDraftLabel(t *testing.T) {
+	t.Parallel()
+
 	pr := fixtureHeaderPR()
 	pr.IsDraft = true
 	text := blockText(headerBlock(pr, store.DetailState{}, "alice", theme.Unicode()), 120)
@@ -132,6 +138,8 @@ func TestHeaderBlockDraftLabel(t *testing.T) {
 }
 
 func TestHeaderBlockShowsStaleMarker(t *testing.T) {
+	t.Parallel()
+
 	pr := fixtureHeaderPR()
 	text := blockText(headerBlock(pr, store.DetailState{Stale: true}, "alice", theme.Unicode()), 120)
 	if !strings.Contains(text, "cached") {
@@ -140,6 +148,8 @@ func TestHeaderBlockShowsStaleMarker(t *testing.T) {
 }
 
 func TestLabelSpansEmptyDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
 	// headerBlock only calls labelSpans when len(pr.Labels) > 0; this
 	// guards labelSpans itself against a negative slice capacity
 	// (len(labels)*2-1 with zero labels) if that guard is ever removed
@@ -150,6 +160,8 @@ func TestLabelSpansEmptyDoesNotPanic(t *testing.T) {
 }
 
 func TestHeaderBlockShowsWarnings(t *testing.T) {
+	t.Parallel()
+
 	pr := fixtureHeaderPR()
 	state := store.DetailState{Warnings: []string{"3 timeline items omitted"}}
 	text := blockText(headerBlock(pr, state, "alice", theme.Unicode()), 120)
@@ -166,6 +178,8 @@ func TestHeaderBlockShowsWarnings(t *testing.T) {
 // CurrentPR() itself is nil) would give no indication that the data on
 // screen may now be out of date.
 func TestHeaderBlockShowsStandingError(t *testing.T) {
+	t.Parallel()
+
 	pr := fixtureHeaderPR()
 	state := store.DetailState{Err: errors.New("network unreachable")}
 	b := headerBlock(pr, state, "alice", theme.Unicode())
@@ -190,6 +204,8 @@ func TestHeaderBlockShowsStandingError(t *testing.T) {
 }
 
 func TestDescriptionBlockBlankBody(t *testing.T) {
+	t.Parallel()
+
 	pr := &model.PullRequest{Body: "", URL: "https://example.com/pr/1"}
 	b := descriptionBlock(pr, nil)
 	if !b.Selectable || b.URL != pr.URL {
@@ -206,6 +222,8 @@ func TestDescriptionBlockBlankBody(t *testing.T) {
 // RenderMarkdown render no lines, so the naive body-is-blank check (which
 // only looks at whitespace) does not catch it.
 func TestDescriptionBlockOnlyFenceMarkersFallsBackToNoDescription(t *testing.T) {
+	t.Parallel()
+
 	pr := &model.PullRequest{Body: "```\n```"}
 	lines := descriptionBlock(pr, nil).Build(80)
 	if len(lines) == 0 {
@@ -217,6 +235,8 @@ func TestDescriptionBlockOnlyFenceMarkersFallsBackToNoDescription(t *testing.T) 
 }
 
 func TestDescriptionBlockHeadingIsBold(t *testing.T) {
+	t.Parallel()
+
 	pr := &model.PullRequest{Body: "# Summary\nSome details here."}
 	lines := descriptionBlock(pr, nil).Build(80)
 	if len(lines) == 0 || len(lines[0]) == 0 {
@@ -232,6 +252,8 @@ func TestDescriptionBlockHeadingIsBold(t *testing.T) {
 }
 
 func TestDescriptionBlockOnlyHTMLCommentFallsBackToNoDescription(t *testing.T) {
+	t.Parallel()
+
 	pr := &model.PullRequest{Body: "<!-- fill in the template -->"}
 	if got := blockText(descriptionBlock(pr, nil), 80); !strings.Contains(got, "no description") {
 		t.Errorf("comment-only body description = %q, want a (no description) placeholder", got)
@@ -239,6 +261,8 @@ func TestDescriptionBlockOnlyHTMLCommentFallsBackToNoDescription(t *testing.T) {
 }
 
 func TestDescriptionBlockCodeFenceDoesNotWordWrap(t *testing.T) {
+	t.Parallel()
+
 	body := "before\n```\n" + strings.Repeat("x", 50) + "\n```\nafter"
 	pr := &model.PullRequest{Body: body}
 	lines := descriptionBlock(pr, nil).Build(10)
@@ -268,6 +292,8 @@ func TestDescriptionBlockCodeFenceDoesNotWordWrap(t *testing.T) {
 }
 
 func TestDescriptionBlockRendersBullets(t *testing.T) {
+	t.Parallel()
+
 	pr := &model.PullRequest{Body: "- first\n* second"}
 	text := blockText(descriptionBlock(pr, nil), 80)
 	if !strings.Contains(text, "• first") || !strings.Contains(text, "• second") {
@@ -276,6 +302,8 @@ func TestDescriptionBlockRendersBullets(t *testing.T) {
 }
 
 func TestDescriptionBlockReactions(t *testing.T) {
+	t.Parallel()
+
 	pr := &model.PullRequest{
 		Body:           "hello",
 		ReactionGroups: []model.ReactionGroup{{Content: model.ReactionThumbsUp, Count: 2}},
@@ -292,6 +320,8 @@ func TestDescriptionBlockReactions(t *testing.T) {
 // text-only join cannot see that): the viewer's own group renders bold,
 // every other group does not.
 func TestReactionLineBoldsAGroupTheViewerReactedTo(t *testing.T) {
+	t.Parallel()
+
 	spans := reactionLine([]model.ReactionGroup{
 		{Content: model.ReactionThumbsUp, Count: 2, ViewerHasReacted: true},
 		{Content: model.ReactionHooray, Count: 1},
@@ -318,12 +348,16 @@ func TestReactionLineBoldsAGroupTheViewerReactedTo(t *testing.T) {
 }
 
 func TestReactionLineOmitsZeroCountGroups(t *testing.T) {
+	t.Parallel()
+
 	if spans := reactionLine([]model.ReactionGroup{{Content: model.ReactionEyes, Count: 0}}); spans != nil {
 		t.Errorf("reactionLine with only a zero-count group = %+v, want nil", spans)
 	}
 }
 
 func TestChecksBlocksSummaryLine(t *testing.T) {
+	t.Parallel()
+
 	pr := &model.PullRequest{Checks: []model.Check{
 		{Name: "build", Status: model.CheckStatusCompleted, Conclusion: model.CheckConclusionSuccess},
 		{Name: "lint", Status: model.CheckStatusCompleted, Conclusion: model.CheckConclusionFailure, URL: "https://example.com/lint"},
@@ -343,6 +377,8 @@ func TestChecksBlocksSummaryLine(t *testing.T) {
 }
 
 func TestChecksBlocksSummaryLineIncludesSkippedAndOmitsZeroCounts(t *testing.T) {
+	t.Parallel()
+
 	pr := &model.PullRequest{Checks: []model.Check{
 		{Name: "build", Status: model.CheckStatusCompleted, Conclusion: model.CheckConclusionSuccess},
 		{Name: "build2", Status: model.CheckStatusCompleted, Conclusion: model.CheckConclusionSuccess},
@@ -365,6 +401,8 @@ func TestChecksBlocksSummaryLineIncludesSkippedAndOmitsZeroCounts(t *testing.T) 
 }
 
 func TestChecksBlocksNoChecks(t *testing.T) {
+	t.Parallel()
+
 	pr := &model.PullRequest{}
 	blocks := checksBlocks(pr, theme.Unicode())
 	summary, ok := findBlock(blocks, "checks-summary")
@@ -380,6 +418,8 @@ func TestChecksBlocksNoChecks(t *testing.T) {
 }
 
 func TestChecksBlocksPerCheckRow(t *testing.T) {
+	t.Parallel()
+
 	pr := &model.PullRequest{Checks: []model.Check{
 		{Name: "lint", Status: model.CheckStatusCompleted, Conclusion: model.CheckConclusionFailure, Workflow: "CI", IsRequired: true, URL: "https://example.com/lint"},
 	}}
@@ -400,6 +440,8 @@ func TestChecksBlocksPerCheckRow(t *testing.T) {
 }
 
 func TestConversationBlocksIssueComment(t *testing.T) {
+	t.Parallel()
+
 	pr := &model.PullRequest{Timeline: []model.TimelineItem{{
 		Kind: model.TimelineKindIssueComment,
 		IssueComment: &model.IssueComment{
@@ -427,6 +469,8 @@ func TestConversationBlocksIssueComment(t *testing.T) {
 }
 
 func TestConversationBlocksReviewVerbs(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		state model.ReviewState
 		want  string
@@ -463,6 +507,8 @@ func TestConversationBlocksReviewVerbs(t *testing.T) {
 // submitted) rendering relativeTime's enormous "2562047h ago" nonsense, or
 // even just a dangling trailing space once relativeTime returns "".
 func TestConversationBlocksZeroTimestampsOmitRelativeTime(t *testing.T) {
+	t.Parallel()
+
 	pr := &model.PullRequest{Timeline: []model.TimelineItem{
 		{Kind: model.TimelineKindIssueComment, IssueComment: &model.IssueComment{Author: model.User{Login: "dave"}, Body: "hi"}},
 		{Kind: model.TimelineKindReview, Review: &model.Review{Author: model.User{Login: "erin"}, State: model.ReviewStatePending}},
@@ -481,6 +527,8 @@ func TestConversationBlocksZeroTimestampsOmitRelativeTime(t *testing.T) {
 }
 
 func TestConversationBlocksCommit(t *testing.T) {
+	t.Parallel()
+
 	pr := &model.PullRequest{Timeline: []model.TimelineItem{{
 		Kind:   model.TimelineKindCommit,
 		Commit: &model.Commit{OID: "abcdef1234567890", Message: "Fix bug\n\nlonger body", Author: model.User{Login: "frank"}},
@@ -510,6 +558,8 @@ func TestConversationBlocksCommit(t *testing.T) {
 // (ReadyForReviewEvent, ConvertToDraftEvent, MergedEvent, ClosedEvent,
 // ReopenedEvent) get a verb of eventVerb's own.
 func TestConversationBlocksEventVerbs(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		typ    string
@@ -555,6 +605,8 @@ func TestConversationBlocksEventVerbs(t *testing.T) {
 }
 
 func TestConversationBlocksNilPayloadRendersUnavailableInsteadOfPanicking(t *testing.T) {
+	t.Parallel()
+
 	pr := &model.PullRequest{Timeline: []model.TimelineItem{
 		{Kind: model.TimelineKindIssueComment, IssueComment: nil},
 		{Kind: model.TimelineKindReview, Review: nil},
@@ -580,6 +632,8 @@ func TestConversationBlocksNilPayloadRendersUnavailableInsteadOfPanicking(t *tes
 // review bodies going through widget.RenderMarkdown rather than plain
 // wrapping: a bullet gets a • marker and a heading loses its # marker.
 func TestConversationBlocksRenderMarkdownBodies(t *testing.T) {
+	t.Parallel()
+
 	pr := &model.PullRequest{Timeline: []model.TimelineItem{
 		{Kind: model.TimelineKindIssueComment, IssueComment: &model.IssueComment{Author: model.User{Login: "dave"}, Body: "# Notes\n- one"}},
 		{Kind: model.TimelineKindReview, Review: &model.Review{Author: model.User{Login: "erin"}, State: model.ReviewStateCommented, Body: "# Notes\n- one"}},
