@@ -925,8 +925,8 @@ func (s *Store) emitFilesLoadingChanged() {
 
 // parseFilesPage parses each file's patch (when present) into hunks, with
 // tabs already expanded to tabWidth columns (see diff.ExpandTabs), and
-// pre-sizes Tokens to match. A file with no patch, a parse error, or zero
-// hunks has nothing to highlight and is marked Highlighted immediately,
+// pre-sizes Tokens to match. The raw patch text is dropped from each
+// entry once parsed. A file with no patch, a parse error, or zero hunks has nothing to highlight and is marked Highlighted immediately,
 // since no highlight job will ever be enqueued for it (see
 // enqueueHighlightJobs). This is pure and runs in the fetch goroutine, per
 // docs/DESIGN.md's "Files" section - it never touches Store fields (in
@@ -936,6 +936,11 @@ func parseFilesPage(files []model.ChangedFile, tabWidth int) []FileEntry {
 	entries := make([]FileEntry, len(files))
 	for i, f := range files {
 		entries[i].File = f
+		// Nothing reads FileEntry.File.Patch once hunks exist (gaps are
+		// expanded from blobs, and cacheFilesPage writes the original
+		// gh result, not these entries), so keeping the text would only
+		// double each PR's memory.
+		entries[i].File.Patch = ""
 		if !f.HasPatch {
 			entries[i].Highlighted = true
 			continue

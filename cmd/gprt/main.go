@@ -5,6 +5,7 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -81,6 +82,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	// Pruning walks the whole tree, so it stays off the startup path; it is
+	// cancelled on exit so a quick quit does not wait for it.
+	pruneCtx, stopPrune := context.WithCancel(context.Background())
+	defer stopPrune()
+	go pruneCache(pruneCtx, cacheStore, logger)
 
 	ghClient, err := gh.New(gh.Options{Host: cfg.Host, Debug: *debug, Logger: logger})
 	if err != nil {
@@ -169,6 +175,23 @@ func loadConfig(path string) (config.Config, error) {
 		return config.Config{}, fmt.Errorf("config %s: %w", path, err)
 	}
 	return config.Load(path)
+}
+
+// pruner is the one method of *cache.Store that pruneCache needs.
+type pruner interface{ Prune(context.Context) error }
+
+// pruneCache runs p.Prune as a background goroutine body. A panic is
+// recovered and logged rather than crashing the TUI mid-alternate-screen;
+// a returned error is logged unless ctx was cancelled (an exit in progress).
+func pruneCache(ctx context.Context, p pruner, logger *slog.Logger) {
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Error("goroutine panic", "op", "cache prune", "err", fmt.Errorf("cache prune: panic: %v", r))
+		}
+	}()
+	if err := p.Prune(ctx); err != nil && ctx.Err() == nil {
+		logger.Warn("cache prune failed", "err", err)
+	}
 }
 
 // setUpLogging builds gprt's logger, rooted at the state directory.
