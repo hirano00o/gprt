@@ -128,7 +128,9 @@ func containsFold(s, substr string) bool {
 // rebuilt against it, every section is marked stale (so Rows immediately
 // shows the old data as stale rather than looking like it silently
 // stopped updating until the new fetch lands), and a full Reload is
-// triggered. Otherwise the filter is simply applied to the already-loaded
+// triggered. That reload covers the list only: the open pull request, its
+// files and its metadata are unrelated to the list's state filter and are
+// left alone (unlike Reload). Otherwise the filter is simply applied to the already-loaded
 // items via a ListChanged event.
 func (s *Store) SetFilter(text string) {
 	s.filterText = text
@@ -161,7 +163,7 @@ func (s *Store) SetFilter(text string) {
 		s.rebuildSectionQueries()
 		s.markSectionsStale()
 		s.emit(Event{Kind: EventListChanged})
-		s.Reload()
+		s.reloadList()
 		return
 	}
 

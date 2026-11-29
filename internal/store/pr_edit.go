@@ -61,7 +61,11 @@ func (s *Store) UpdatePullRequestMeta(in gh.UpdatePullRequestInput) bool {
 	}
 	id := s.currentPR.ID
 
-	s.enqueueMutationWithListRefresh("update_pull_request", func(ctx context.Context) (func(), error) {
+	enqueue := s.enqueueMutationWithListRefresh
+	if in.BaseRefName != nil {
+		enqueue = s.enqueueDiffChangingMutation
+	}
+	enqueue("update_pull_request", func(ctx context.Context) (func(), error) {
 		pr, err := s.deps.GitHub.UpdatePullRequest(ctx, id, in)
 		if err != nil {
 			return nil, err
@@ -290,7 +294,7 @@ func (s *Store) Reopen() bool {
 	}
 	id := s.currentPR.ID
 
-	s.enqueueMutationWithListRefresh("reopen", func(ctx context.Context) (func(), error) {
+	s.enqueueDiffChangingMutation("reopen", func(ctx context.Context) (func(), error) {
 		state, err := s.deps.GitHub.ReopenPullRequest(ctx, id)
 		if err != nil {
 			return nil, err

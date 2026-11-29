@@ -324,16 +324,15 @@ func (lv *ListView) ensureVisible() {
 	if cursorRow < lv.offset {
 		lv.offset = cursorRow
 	} else if _, _, _, height := lv.GetInnerRect(); height > 0 {
-		for lv.offset < cursorRow {
-			lines := 0
-			for i := lv.offset; i <= cursorRow; i++ {
-				lines += len(lv.rows[i].Lines)
-			}
-			if lines <= height {
-				break
-			}
-			lv.offset++
+		// Walk up from the cursor row while the rows above still fit; the
+		// first row that does is the smallest offset showing the cursor row.
+		lines := len(lv.rows[cursorRow].Lines)
+		top := cursorRow
+		for top > lv.offset && lines+len(lv.rows[top-1].Lines) <= height {
+			top--
+			lines += len(lv.rows[top].Lines)
 		}
+		lv.offset = top
 	}
 
 	rowLines, height, tall := lv.rowHeights()
