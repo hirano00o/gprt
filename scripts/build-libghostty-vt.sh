@@ -2,6 +2,8 @@
 # Builds libghostty-vt for the `ghostty` build-tagged tests and prints the
 # PKG_CONFIG_PATH assignment they need as the last line of stdout.
 # Requires zig 0.17.x and git on PATH; the tests also need pkg-config.
+# A finished build in the cache directory is reused as is; delete that
+# directory to force a rebuild (for example after upgrading zig).
 set -euo pipefail
 
 # The stable release, not the newer commit the Go binding's CMakeLists pins:
@@ -27,9 +29,15 @@ if [ ! -d "$src/.git" ]; then
 	mv "$src.tmp" "$src"
 fi
 
-(cd "$src" && zig build -Demit-lib-vt -Doptimize=ReleaseFast >&2)
+find_pc_file() {
+	find "$src/zig-out" -name 'libghostty-vt-static.pc' -print -quit 2>/dev/null || true
+}
 
-pc_file="$(find "$src/zig-out" -name 'libghostty-vt-static.pc' -print -quit)"
+pc_file="$(find_pc_file)"
+if [ -z "$pc_file" ]; then
+	(cd "$src" && zig build -Demit-lib-vt -Doptimize=ReleaseFast >&2)
+	pc_file="$(find_pc_file)"
+fi
 if [ -z "$pc_file" ]; then
 	echo "build-libghostty-vt: libghostty-vt-static.pc not found under $src/zig-out" >&2
 	exit 1
