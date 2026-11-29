@@ -54,6 +54,10 @@ type Highlighter struct {
 
 	mu     sync.Mutex
 	lexers map[string]chroma.Lexer // nil value cached too: "no lexer for this extension"
+	// langLexers caches lexers.Get per lowercased language name, nil
+	// included. Separate from lexers: a name like "go" and a file called
+	// "go" are different lookups.
+	langLexers map[string]chroma.Lexer
 }
 
 // New builds a Highlighter from opts.
@@ -64,7 +68,7 @@ func New(opts Options) *Highlighter {
 	if opts.MaxTotalBytes <= 0 {
 		opts.MaxTotalBytes = defaultMaxTotalBytes
 	}
-	return &Highlighter{opts: opts, lexers: make(map[string]chroma.Lexer)}
+	return &Highlighter{opts: opts, lexers: make(map[string]chroma.Lexer), langLexers: make(map[string]chroma.Lexer)}
 }
 
 // Lines tokenises lines (a file's hunk lines, one entry per diff line, with
@@ -107,11 +111,28 @@ func (h *Highlighter) LinesForLanguage(lang string, lines []string) ([][]Token, 
 	if lang == "" || !h.withinLimits(lines) {
 		return nil, nil
 	}
+	return tokenise(h.lexerForLanguage(lang), lines)
+}
+
+// lexerForLanguage resolves and caches the lexer for lang. A language chroma
+// does not know (the common "suggestion" fence) makes lexers.Get fall
+// through to matching lang against every lexer's filename globs, milliseconds
+// per call, so the nil result is cached too. Same sharing rules as lexerFor.
+func (h *Highlighter) lexerForLanguage(lang string) chroma.Lexer {
+	key := strings.ToLower(lang)
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	if lexer, ok := h.langLexers[key]; ok {
+		return lexer
+	}
 	var lexer chroma.Lexer
 	if found := lexers.Get(lang); found != nil {
 		lexer = chroma.Coalesce(found)
 	}
-	return tokenise(lexer, lines)
+	h.langLexers[key] = lexer
+	return lexer
 }
 
 // withinLimits reports whether lines is non-empty and small enough to

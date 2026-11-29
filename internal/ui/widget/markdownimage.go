@@ -51,6 +51,7 @@ type imageRef struct {
 // imageLines renders ref: placeholder cells when its picture is ready,
 // otherwise the muted text placeholder (with "(loading…)" while it loads).
 func (r *mdRenderer) imageLines(ref imageRef, width int) [][]Span {
+	r.sawImage = true
 	text := imagePlaceholder(ref.alt)
 	if r.images != nil && ref.src != "" {
 		res := r.images.Image(ref.src, width, ref.widthPx)

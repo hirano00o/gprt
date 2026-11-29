@@ -67,22 +67,36 @@ var (
 //
 // A blank body, or one with nothing visible (only an HTML comment, only
 // fence markers), yields no lines: callers pick their own placeholder.
+//
+// Results are memoised (see mdMemo); the returned lines are the caller's to
+// modify.
 func RenderMarkdown(body string, width int, images ImageSource) [][]Span {
+	return markdownMemo.render(body, width, images)
+}
+
+// renderMarkdown parses and renders body. imageDependent reports whether
+// the body had an image drawn through images (or its absence), in which case
+// the output depends on that source's state at this moment and must not be
+// memoised.
+func renderMarkdown(body string, width int, images ImageSource) (lines [][]Span, imageDependent bool) {
 	if strings.TrimSpace(body) == "" {
-		return nil
+		return nil, false
 	}
 	if width < 1 {
 		width = 1
 	}
 	src := []byte(body)
 	doc := mdParser.Parse(text.NewReader(src))
-	return (&mdRenderer{src: src, images: images}).blocks(doc, width, false)
+	r := &mdRenderer{src: src, images: images}
+	lines = r.blocks(doc, width, false)
+	return lines, r.sawImage
 }
 
 // mdRenderer walks a goldmark AST over src into Span lines.
 type mdRenderer struct {
-	src    []byte
-	images ImageSource
+	src      []byte
+	images   ImageSource
+	sawImage bool // an image was rendered: the output depends on images
 }
 
 // blocks renders parent's block children, one blank line between
