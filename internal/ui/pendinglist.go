@@ -393,8 +393,11 @@ func (a *App) deletePendingListEntry() {
 	}
 
 	id := entry.comment.ID
+	ref, _ := a.deps.Store.CurrentRef()
 	a.showConfirm("Delete this pending comment?", "Delete", func() {
-		a.deps.Store.DeleteReviewComment(id)
+		if a.stillOnPR(ref) {
+			a.deps.Store.DeleteReviewComment(id)
+		}
 	})
 }
 
@@ -405,7 +408,10 @@ func (a *App) discardPendingReviewFromList() {
 		a.showToast("no pending review to discard", theme.Warning)
 		return
 	}
+	ref, _ := a.deps.Store.CurrentRef()
 	a.showConfirm("Discard the entire pending review?", "Delete", func() {
-		a.deps.Store.DiscardPendingReview()
+		if a.stillOnPR(ref) {
+			a.deps.Store.DiscardPendingReview()
+		}
 	})
 }

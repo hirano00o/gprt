@@ -235,8 +235,11 @@ func (a *App) deleteCurrentThreadComment() {
 // confirmDeleteReviewComment shows the standard confirm dialog before
 // calling Store.DeleteReviewComment(id).
 func (a *App) confirmDeleteReviewComment(id string) {
+	ref, _ := a.deps.Store.CurrentRef()
 	a.showConfirm("Delete this comment?", "Delete", func() {
-		a.deps.Store.DeleteReviewComment(id)
+		if a.stillOnPR(ref) {
+			a.deps.Store.DeleteReviewComment(id)
+		}
 	})
 }
 
@@ -248,8 +251,11 @@ func (a *App) showReviewCommentChoiceMenu(title string, comments []model.ReviewC
 	for i, c := range comments {
 		labels[i] = "@" + c.Author.Login + ": " + firstLine(c.Body)
 	}
+	ref, _ := a.deps.Store.CurrentRef()
 	a.showChoiceMenu(title, labels, func(i int) {
-		onChoose(comments[i])
+		if a.stillOnPR(ref) {
+			onChoose(comments[i])
+		}
 	})
 }
 

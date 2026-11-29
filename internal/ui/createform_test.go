@@ -631,6 +631,55 @@ func TestCreateFormSubmitSuccessOpensCreatedPRAndToasts(t *testing.T) {
 	}
 }
 
+// TestCreateFormCreatedWhileBodyComposerOpenClosesTheComposer: the form
+// stays interactive while its creation runs, so "Edit body" can be open
+// when the pull request appears. The composer must go with the form, or its
+// body slot (cleared with the form) is dereferenced by the next composer.
+func TestCreateFormCreatedWhileBodyComposerOpenClosesTheComposer(t *testing.T) {
+	t.Parallel()
+
+	app, _, fake, _ := newTestApp(t, nil)
+	repo := model.RepoRef{Host: "github.com", Owner: "acme", Name: "widgets"}
+	fake.SetViewerRepositories([]model.RepositorySummary{{Ref: repo, ID: "R_1", DefaultBranch: "main"}})
+	fake.SetRepositoryInfo(repo, model.RepositoryInfo{ID: "R_1", Ref: repo, DefaultBranch: "main"})
+	newRef := model.PRRef{Repo: repo, Number: 42}
+	fake.SetCreatePullRequestResult(model.PullRequest{ID: "PR_new", Ref: newRef})
+	fake.SetPRResult(newRef, gh.DetailResult{PR: fixtureDetailPR(newRef)})
+	block := make(chan struct{})
+	fake.SetCreatePullRequestBlock(block)
+	released := false
+	release := func() {
+		if !released {
+			released = true
+			close(block)
+		}
+	}
+	t.Cleanup(release)
+
+	sendRune(app.app, 'n')
+	waitFor(t, app.app, func() bool { return app.createForm != nil })
+	act(app.app, func() { app.createFormRepoField.SetText("acme/widgets") })
+	waitFor(t, app.app, func() bool { _, ok := app.deps.Store.RepositoryInfo(repo); return ok })
+	act(app.app, func() {
+		app.createFormHeadField.SetText("feature")
+		app.createFormTitleField.SetText("Add widgets")
+		app.submitCreateForm()
+	})
+	waitFor(t, app.app, func() bool { return len(fake.CreatePullRequestCalls()) == 1 })
+
+	act(app.app, func() { app.openCreatePRBodyComposer() })
+	waitFor(t, app.app, func() bool { return composerOpen(app) })
+
+	release()
+	waitFor(t, app.app, func() bool { return app.createForm == nil })
+	waitFor(t, app.app, func() bool { return !composerOpen(app) })
+
+	// A later composer must neither find the dead form's slot nor panic.
+	waitFor(t, app.app, func() bool { ref, ok := app.deps.Store.CurrentRef(); return ok && ref == newRef })
+	act(app.app, func() { app.openGeneralCommentComposer() })
+	waitFor(t, app.app, func() bool { return composerOpen(app) })
+}
+
 func TestCreateFormSubmitFailureKeepsFormOpen(t *testing.T) {
 	t.Parallel()
 
@@ -1734,6 +1783,33 @@ func TestCreateFormCtrlWLFocusesPreviewHReturnsToForm(t *testing.T) {
 	sendRune(app.app, 'h')
 	if got := query(app.app, func() bool { return app.app.GetFocus() == app.createFormRepoField }); !got {
 		t.Fatal("Ctrl-w h must return focus to the form")
+	}
+}
+
+// TestCreateFormCtrlWChordDoesNotEditTheFocusedField: arming the chord must
+// consume the key, or the focused InputField receives Ctrl-w and deletes the
+// word before its cursor (an empty field hides this).
+func TestCreateFormCtrlWChordDoesNotEditTheFocusedField(t *testing.T) {
+	t.Parallel()
+
+	app, _, fake, _ := newTestApp(t, nil)
+	fake.SetViewerRepositories(nil)
+
+	openCreateFormDismissingRepoAutocomplete(t, app)
+	act(app.app, func() { app.app.SetFocus(app.createFormTitleField) })
+	for _, r := range "foo bar" {
+		sendRune(app.app, r)
+	}
+
+	sendKey(app.app, tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
+	sendRune(app.app, 'l')
+
+	got := query(app.app, func() string { return app.createFormTitleField.GetText() })
+	if got != "foo bar" {
+		t.Errorf("title = %q after Ctrl-w l, want %q untouched", got, "foo bar")
+	}
+	if !query(app.app, func() bool { return app.app.GetFocus() == app.createFormPreview }) {
+		t.Error("Ctrl-w l must focus the diff preview")
 	}
 }
 

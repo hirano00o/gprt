@@ -499,3 +499,139 @@ func TestConfirmStackedOverMergeLoadingStaysOnTopWhenFormResolves(t *testing.T) 
 		t.Fatal("focus after Cancel must be on the merge form, not the discarded loading placeholder")
 	}
 }
+
+// switchToOtherPR opens a second pull request (with a pending review of its
+// own, so a mutation wrongly aimed at "the current one" would reach the
+// fake) while a dialog opened for the first is still on screen.
+func switchToOtherPR(t *testing.T, app *App, fake *fakeGitHub) {
+	t.Helper()
+	other := fixtureRef(2)
+	pr := fixtureDetailPR(other)
+	pr.PendingReview = &model.Review{ID: "PVR_other"}
+	fake.SetPRResult(other, gh.DetailResult{PR: pr})
+	// The Files tab may be showing: a files-load error toast for the new
+	// pull request would otherwise replace the one the tests wait for.
+	fake.SetFilesPages(other, fixtureFilesPages())
+	act(app.app, func() { app.deps.Store.OpenPR(other) })
+	waitFor(t, app.app, func() bool { ref, ok := app.deps.Store.CurrentRef(); return ok && ref == other })
+}
+
+// waitForStalePRToast waits for the toast a deferred confirm/menu callback
+// shows when the pull request it was opened for is no longer the open one.
+func waitForStalePRToast(t *testing.T, app *App) {
+	t.Helper()
+	waitFor(t, app.app, func() bool { return containsSubstring(app.statusBar.toast, "different pull request") })
+}
+
+// TestPendingListDiscardConfirmAnsweredOnAnotherPRSendsNothing: the confirm
+// outlives a pull request switch, and DiscardPendingReview acts on whichever
+// pull request is current when it runs.
+func TestPendingListDiscardConfirmAnsweredOnAnotherPRSendsNothing(t *testing.T) {
+	t.Parallel()
+
+	app, fake, ref := openFilesTabWithReviewThreads(t)
+	pr := reviewThreadsPR(ref)
+	pr.PendingReview = &model.Review{ID: "PVR_1"}
+	fake.SetPRResult(ref, gh.DetailResult{PR: pr})
+	act(app.app, func() { app.deps.Store.ReloadPR() })
+	waitFor(t, app.app, func() bool { return app.deps.Store.PendingReview() != nil })
+
+	sendRune(app.app, 'p')
+	waitFor(t, app.app, func() bool { return app.overlay == "pending" })
+	sendRune(app.app, 'D')
+	waitFor(t, app.app, func() bool { return app.overlay == "confirm" })
+
+	switchToOtherPR(t, app, fake)
+	confirmYes(app.app)
+
+	waitForStalePRToast(t, app)
+	if got := fake.DeletePendingReviewCalls(); len(got) != 0 {
+		t.Errorf("DeletePendingReview calls = %v, want none after the pull request changed", got)
+	}
+}
+
+// TestPendingListDeleteCommentConfirmAnsweredOnAnotherPRSendsNothing is the
+// same for deleting one pending comment from the list.
+func TestPendingListDeleteCommentConfirmAnsweredOnAnotherPRSendsNothing(t *testing.T) {
+	t.Parallel()
+
+	app, fake, ref := openFilesTabWithReviewThreads(t)
+	pr := reviewThreadsPR(ref)
+	pr.PendingReview = &model.Review{ID: "PVR_1"}
+	fake.SetPRResult(ref, gh.DetailResult{PR: pr})
+	act(app.app, func() { app.deps.Store.ReloadPR() })
+	waitFor(t, app.app, func() bool { return app.deps.Store.PendingReview() != nil })
+
+	sendRune(app.app, 'p')
+	waitFor(t, app.app, func() bool { return app.overlay == "pending" })
+	sendRune(app.app, 'd') // entry 0 is the PENDING comment RC_pending
+	waitFor(t, app.app, func() bool { return app.overlay == "confirm" })
+
+	switchToOtherPR(t, app, fake)
+	confirmYes(app.app)
+
+	waitForStalePRToast(t, app)
+	if got := fake.DeleteReviewCommentIDs(); len(got) != 0 {
+		t.Errorf("DeleteReviewComment calls = %v, want none after the pull request changed", got)
+	}
+}
+
+// TestDeleteCommentConfirmAnsweredOnAnotherPRSendsNothing covers "d" on an
+// issue comment (composer.go).
+func TestDeleteCommentConfirmAnsweredOnAnotherPRSendsNothing(t *testing.T) {
+	t.Parallel()
+
+	app, _, fake, _ := newTestApp(t, nil)
+	openDetailForComposer(t, app, fake, ownCommentPR(fixtureRef(1)))
+	focusCommentBlock(app)
+
+	sendRune(app.app, 'd')
+	waitFor(t, app.app, func() bool { return app.overlay == "confirm" })
+
+	switchToOtherPR(t, app, fake)
+	confirmYes(app.app)
+
+	waitForStalePRToast(t, app)
+	if got := fake.DeleteCommentIDs(); len(got) != 0 {
+		t.Errorf("DeleteComment calls = %v, want none after the pull request changed", got)
+	}
+}
+
+// TestDeleteReviewCommentConfirmAnsweredOnAnotherPRSendsNothing covers "d"
+// on a review thread (threadactions.go).
+func TestDeleteReviewCommentConfirmAnsweredOnAnotherPRSendsNothing(t *testing.T) {
+	t.Parallel()
+
+	app, fake, _ := openFilesTabWithReviewThreads(t)
+	moveDiffCursorToThread(t, app, "t-single")
+	sendRune(app.app, 'd')
+	waitFor(t, app.app, func() bool { return app.overlay == "confirm" })
+
+	switchToOtherPR(t, app, fake)
+	confirmYes(app.app)
+
+	waitForStalePRToast(t, app)
+	if got := fake.DeleteReviewCommentIDs(); len(got) != 0 {
+		t.Errorf("DeleteReviewComment calls = %v, want none after the pull request changed", got)
+	}
+}
+
+// TestReviewCommentChoiceMenuAnsweredOnAnotherPROpensNothing: the "e" menu
+// outlives a pull request switch, and its choice would open a composer for
+// an old-PR comment ID against the new pull request's ref.
+func TestReviewCommentChoiceMenuAnsweredOnAnotherPROpensNothing(t *testing.T) {
+	t.Parallel()
+
+	app, fake, _ := openFilesTabWithReviewThreads(t)
+	moveDiffCursorToThread(t, app, "t-multi")
+	sendRune(app.app, 'e')
+	waitFor(t, app.app, func() bool { return app.overlay == "choice" })
+
+	switchToOtherPR(t, app, fake)
+	sendSpecial(app.app, tcell.KeyEnter)
+
+	waitForStalePRToast(t, app)
+	if query(app.app, func() bool { return composerOpen(app) }) {
+		t.Error("a composer is open for a comment of the previous pull request")
+	}
+}

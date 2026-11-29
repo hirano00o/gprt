@@ -13,7 +13,7 @@ func (a *App) subscribeStore() {
 	a.deps.Store.Subscribe(func(ev store.Event) {
 		switch ev.Kind {
 		case store.EventListChanged:
-			a.refreshList()
+			a.refreshListFromStore()
 		case store.EventLoadingChanged:
 			a.onLoadingChanged()
 			// A section's loading/stale flags flip synchronously when a
@@ -21,7 +21,7 @@ func (a *App) subscribeStore() {
 			// EventListChanged): refresh now too, so "R" shows the
 			// stale dimming and the loading marker immediately instead
 			// of only once the new data lands.
-			a.refreshList()
+			a.refreshListFromStore()
 		case store.EventViewerLoaded, store.EventRateLimitChanged:
 			a.renderStatusBar(0)
 		case store.EventPRChanged:
@@ -144,7 +144,7 @@ func (a *App) subscribeStore() {
 			// toast) and, for a section-scoped error, that section's
 			// header row both need to reflect the new error state.
 			a.renderStatusBar(0)
-			a.refreshList()
+			a.refreshListFromStore()
 			a.closeMergeDialogOnError()
 		case store.EventRepositoryMetadataChanged:
 			if ev.Repo != nil {
