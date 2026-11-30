@@ -75,6 +75,10 @@ browser: ""               # command for o; defaults to $BROWSER, then the OS def
 highlight_style: github-dark  # any chroma style name
 image_protocol: auto      # auto | kitty | none; draw images with the kitty graphics protocol
 tab_width: 4
+cache:
+  memory_mb: 64           # in-memory cache budget, MiB (1-1048576)
+  disk_mb: 512            # on-disk cache budget, MiB (1-1048576); enforced at startup
+  max_age_days: 30        # entries unused for longer are removed at startup (1-36500)
 diff:
   wrap: false             # true wraps long diff lines instead of truncating them (toggle with w)
   layout: unified         # unified | split (side by side); toggle with s

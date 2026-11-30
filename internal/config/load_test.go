@@ -182,6 +182,54 @@ host: github.example.com
 	}
 }
 
+func TestLoad_CacheFull(t *testing.T) {
+	path := writeConfigFile(t, `
+cache:
+  memory_mb: 8
+  disk_mb: 100
+  max_age_days: 7
+`)
+
+	got, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	want := CacheConfig{MemoryMB: 8, DiskMB: 100, MaxAgeDays: 7}
+	if got.Cache != want {
+		t.Errorf("Cache = %+v, want %+v", got.Cache, want)
+	}
+}
+
+// An omitted key inside a partially specified cache block must keep its
+// default rather than become 0 (which Validate would reject).
+func TestLoad_CachePartialBlockKeepsDefaults(t *testing.T) {
+	path := writeConfigFile(t, `
+cache:
+  disk_mb: 100
+`)
+
+	got, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	want := CacheConfig{MemoryMB: 64, DiskMB: 100, MaxAgeDays: 30}
+	if got.Cache != want {
+		t.Errorf("Cache = %+v, want %+v", got.Cache, want)
+	}
+}
+
+func TestLoad_CacheInvalidRejected(t *testing.T) {
+	path := writeConfigFile(t, `
+cache:
+  memory_mb: 0
+`)
+
+	_, err := Load(path)
+	if err == nil || !strings.Contains(err.Error(), "cache.memory_mb:") {
+		t.Fatalf("Load() error = %v, want one mentioning cache.memory_mb", err)
+	}
+}
+
 func TestLoad_DiffWrap(t *testing.T) {
 	path := writeConfigFile(t, `
 diff:

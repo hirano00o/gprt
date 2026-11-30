@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	"github.com/hirano00o/gprt/internal/browser"
 	"github.com/hirano00o/gprt/internal/cache"
@@ -78,7 +79,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	cacheStore, err := cache.New(cacheDir)
+	cacheStore, err := cache.NewWithLimits(cacheDir, cacheLimits(cfg.Cache))
 	if err != nil {
 		return err
 	}
@@ -175,6 +176,16 @@ func loadConfig(path string) (config.Config, error) {
 		return config.Config{}, fmt.Errorf("config %s: %w", path, err)
 	}
 	return config.Load(path)
+}
+
+// cacheLimits converts the validated config values to the cache's units.
+// Validate's upper bounds keep these products far from overflow.
+func cacheLimits(c config.CacheConfig) cache.Limits {
+	return cache.Limits{
+		MemoryBytes: int64(c.MemoryMB) << 20,
+		DiskBytes:   int64(c.DiskMB) << 20,
+		MaxAge:      time.Duration(c.MaxAgeDays) * 24 * time.Hour,
+	}
 }
 
 // pruner is the one method of *cache.Store that pruneCache needs.

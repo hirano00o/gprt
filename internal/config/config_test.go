@@ -5,6 +5,13 @@ import (
 	"time"
 )
 
+func TestDefault_Cache(t *testing.T) {
+	want := CacheConfig{MemoryMB: 64, DiskMB: 512, MaxAgeDays: 30}
+	if got := Default().Cache; got != want {
+		t.Errorf("Cache = %+v, want %+v", got, want)
+	}
+}
+
 func TestDefault(t *testing.T) {
 	got := Default()
 
