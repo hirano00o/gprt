@@ -23,7 +23,7 @@
           pname = "gprt";
           inherit version;
           src = self;
-          vendorHash = "sha256-fYj1p1L7TBt4nPCtdafIHuv5ueXW/XeZcO5trV/F7DU=";
+          vendorHash = "sha256-7/seqApvlCo8ofSf5yD/2jdTGAM9t8Tuks6CZ7ctJnA=";
           # Not ./...: the darwin build sandbox forbids the loopback listeners
           # internal/gh's httptest servers need. CI runs the full suite.
           subPackages = [ "cmd/gprt" ];
