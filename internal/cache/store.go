@@ -43,15 +43,36 @@ type Store struct {
 	// Eviction only drops memory, never the disk file (see lru.go).
 	memBytes, memBudget int64
 
-	// diskBudget and maxAge bound the on-disk tree; see Prune. Fields
-	// rather than constants only so tests can shrink them.
+	// diskBudget and maxAge bound the on-disk tree; see Prune.
 	diskBudget int64
 	maxAge     time.Duration
 }
 
+// Limits bounds a Store's resource use. All three values must be positive;
+// callers validate them (internal/config does for the user-facing keys).
+type Limits struct {
+	// MemoryBytes caps the bytes held in the in-memory LRU.
+	MemoryBytes int64
+	// DiskBytes caps the on-disk tree enforced by Prune.
+	DiskBytes int64
+	// MaxAge is how long an entry may go unused before Prune removes it.
+	MaxAge time.Duration
+}
+
+// DefaultLimits returns the limits New uses: 64 MiB of memory, 512 MiB of
+// disk and 30 days of age.
+func DefaultLimits() Limits {
+	return Limits{MemoryBytes: defaultMemBudget, DiskBytes: defaultDiskBudget, MaxAge: defaultMaxAge}
+}
+
 // New creates (if needed) dir with mode 0700 and returns a Store rooted at
-// it.
+// it, bounded by DefaultLimits.
 func New(dir string) (*Store, error) {
+	return NewWithLimits(dir, DefaultLimits())
+}
+
+// NewWithLimits is New with explicit limits.
+func NewWithLimits(dir string, l Limits) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, fmt.Errorf("cache: create dir %s: %w", dir, err)
 	}
@@ -59,9 +80,9 @@ func New(dir string) (*Store, error) {
 		dir:        dir,
 		mem:        make(map[string]*list.Element),
 		lru:        list.New(),
-		memBudget:  defaultMemBudget,
-		diskBudget: defaultDiskBudget,
-		maxAge:     defaultMaxAge,
+		memBudget:  l.MemoryBytes,
+		diskBudget: l.DiskBytes,
+		maxAge:     l.MaxAge,
 	}, nil
 }
 

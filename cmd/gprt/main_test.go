@@ -5,7 +5,27 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/hirano00o/gprt/internal/cache"
+	"github.com/hirano00o/gprt/internal/config"
 )
+
+func TestCacheLimits(t *testing.T) {
+	got := cacheLimits(config.CacheConfig{MemoryMB: 2, DiskMB: 3, MaxAgeDays: 4})
+	want := cache.Limits{MemoryBytes: 2 << 20, DiskBytes: 3 << 20, MaxAge: 4 * 24 * time.Hour}
+	if got != want {
+		t.Errorf("cacheLimits() = %+v, want %+v", got, want)
+	}
+	if def := cacheLimits(config.Default().Cache); def != cache.DefaultLimits() {
+		t.Errorf("cacheLimits(default config) = %+v, want %+v", def, cache.DefaultLimits())
+	}
+	// The documented maxima must not overflow int64 bytes or time.Duration.
+	maxed := cacheLimits(config.CacheConfig{MemoryMB: 1 << 20, DiskMB: 1 << 20, MaxAgeDays: 36500})
+	if maxed.MemoryBytes != 1<<40 || maxed.DiskBytes != 1<<40 || maxed.MaxAge != 36500*24*time.Hour {
+		t.Errorf("cacheLimits(max) = %+v, overflowed", maxed)
+	}
+}
 
 func TestLoadConfigExplicitPathMissingIsAnError(t *testing.T) {
 	dir := t.TempDir()

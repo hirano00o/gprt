@@ -36,9 +36,24 @@ type Config struct {
 	List ListConfig `yaml:"list"`
 	// Diff configures the diff view.
 	Diff DiffConfig `yaml:"diff"`
+	// Cache bounds the response cache.
+	Cache CacheConfig `yaml:"cache"`
 	// Keys maps an action ID to the key sequence (vim notation) that
 	// triggers it, overriding the built-in default for that action.
 	Keys map[string]string `yaml:"keys"`
+}
+
+// CacheConfig bounds the response cache. The defaults match the cache
+// package's own (64 MiB of memory, 512 MiB of disk, 30 days).
+type CacheConfig struct {
+	// MemoryMB is the in-memory budget in MiB. Must be between 1 and 1048576.
+	MemoryMB int `yaml:"memory_mb"`
+	// DiskMB is the on-disk budget in MiB, enforced at startup. Must be
+	// between 1 and 1048576.
+	DiskMB int `yaml:"disk_mb"`
+	// MaxAgeDays is how many days an entry may go unused before it is
+	// pruned at startup. Must be between 1 and 36500.
+	MaxAgeDays int `yaml:"max_age_days"`
 }
 
 // DiffConfig configures the diff view.
@@ -82,6 +97,11 @@ func Default() Config {
 		},
 		Diff: DiffConfig{
 			Layout: "unified",
+		},
+		Cache: CacheConfig{
+			MemoryMB:   64,
+			DiskMB:     512,
+			MaxAgeDays: 30,
 		},
 	}
 }

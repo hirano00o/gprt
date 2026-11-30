@@ -14,6 +14,13 @@ import (
 // avoid hammering the GitHub API from an accidental typo like "5s".
 const minRefreshInterval = 30 * time.Second
 
+// Upper bounds for the cache keys: 1 TiB in MiB, and 100 years. They keep the
+// conversions to bytes and time.Duration far from overflow.
+const (
+	maxCacheMB      = 1 << 20
+	maxCacheAgeDays = 36500
+)
+
 // validIcons and validListStates are the accepted enum values for the
 // corresponding config keys.
 var (
@@ -66,6 +73,15 @@ func (c Config) Validate() error {
 	}
 	if c.TabWidth < 1 || c.TabWidth > 16 {
 		errs = append(errs, fmt.Errorf("tab_width: must be between 1 and 16, got %d", c.TabWidth))
+	}
+	if c.Cache.MemoryMB < 1 || c.Cache.MemoryMB > maxCacheMB {
+		errs = append(errs, fmt.Errorf("cache.memory_mb: must be between 1 and %d, got %d", maxCacheMB, c.Cache.MemoryMB))
+	}
+	if c.Cache.DiskMB < 1 || c.Cache.DiskMB > maxCacheMB {
+		errs = append(errs, fmt.Errorf("cache.disk_mb: must be between 1 and %d, got %d", maxCacheMB, c.Cache.DiskMB))
+	}
+	if c.Cache.MaxAgeDays < 1 || c.Cache.MaxAgeDays > maxCacheAgeDays {
+		errs = append(errs, fmt.Errorf("cache.max_age_days: must be between 1 and %d, got %d", maxCacheAgeDays, c.Cache.MaxAgeDays))
 	}
 	if c.HighlightStyle != "" && !slices.Contains(styles.Names(), c.HighlightStyle) {
 		errs = append(errs, fmt.Errorf("highlight_style: %q is not a chroma style name (see github.com/alecthomas/chroma's styles.Names(), for example \"github-dark\", \"monokai\", \"dracula\")", c.HighlightStyle))
