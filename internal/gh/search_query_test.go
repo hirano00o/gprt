@@ -27,7 +27,7 @@ func TestBuildSearchQuery(t *testing.T) {
 		{
 			"mine, merged",
 			model.SectionKindMine, "", "merged",
-			"type:pr archived:false sort:updated-desc is:merged author:@me -review-requested:@me",
+			"type:pr archived:false sort:updated-desc is:merged author:@me",
 		},
 		{
 			"involved, all (no state term)",

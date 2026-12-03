@@ -180,7 +180,7 @@ func sectionQualifier(kind model.SectionKind, custom string) string {
 	case model.SectionKindTeamReview:
 		return "review-requested:@me -user-review-requested:@me"
 	case model.SectionKindMine:
-		return "author:@me -review-requested:@me"
+		return "author:@me"
 	case model.SectionKindInvolved:
 		return "involves:@me -author:@me -review-requested:@me"
 	case model.SectionKindCustom:
