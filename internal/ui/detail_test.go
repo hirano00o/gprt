@@ -468,6 +468,32 @@ func TestConversationBlocksIssueComment(t *testing.T) {
 	}
 }
 
+// TestConversationBlocksNewestFirst pins that the timeline renders newest
+// first while each block keeps the ID of its original slice index, which
+// the composer and reaction picker parse back to look up pr.Timeline[i].
+func TestConversationBlocksNewestFirst(t *testing.T) {
+	t.Parallel()
+
+	pr := &model.PullRequest{Timeline: []model.TimelineItem{
+		{Kind: model.TimelineKindIssueComment, IssueComment: &model.IssueComment{Author: model.User{Login: "dave"}, Body: "first"}},
+		{Kind: model.TimelineKindReview, Review: &model.Review{Author: model.User{Login: "erin"}, State: model.ReviewStateApproved}},
+		{Kind: model.TimelineKindCommit, Commit: &model.Commit{OID: "abcdef1234567890", Message: "last", Author: model.User{Login: "frank"}}},
+	}}
+	blocks := conversationBlocks(pr, nil, nil)
+	wantIDs := []string{"timeline:2", "timeline:1", "timeline:0"}
+	if len(blocks) != len(wantIDs) {
+		t.Fatalf("len(blocks) = %d, want %d", len(blocks), len(wantIDs))
+	}
+	for i, want := range wantIDs {
+		if blocks[i].ID != want {
+			t.Errorf("blocks[%d].ID = %q, want %q", i, blocks[i].ID, want)
+		}
+	}
+	if text := blockText(blocks[0], 80); !strings.Contains(text, "abcdef1") {
+		t.Errorf("blocks[0] text = %q, want the newest item (commit)", text)
+	}
+}
+
 func TestConversationBlocksReviewVerbs(t *testing.T) {
 	t.Parallel()
 

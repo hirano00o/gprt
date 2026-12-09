@@ -10,7 +10,10 @@ import (
 	"github.com/hirano00o/gprt/internal/ui/widget"
 )
 
-// conversationBlocks renders one block per timeline item, in order:
+// conversationBlocks renders one block per timeline item, newest first
+// (pr.Timeline is oldest first, so it is walked from the end). Block IDs keep
+// the original slice index because the composer and reaction picker parse it
+// back to look up pr.Timeline[i]:
 // comments and reviews are selectable (their own URL opens in the
 // browser), commits and events are muted, informational rows. A
 // TimelineItem whose payload is nil despite its Kind (a malformed cache
@@ -24,7 +27,8 @@ func conversationBlocks(pr *model.PullRequest, logger *slog.Logger, images image
 		logger = slog.New(slog.DiscardHandler)
 	}
 	blocks := make([]widget.Block, 0, len(pr.Timeline))
-	for i, item := range pr.Timeline {
+	for i := len(pr.Timeline) - 1; i >= 0; i-- {
+		item := pr.Timeline[i]
 		id := fmt.Sprintf("timeline:%d", i)
 		switch {
 		case item.Kind == model.TimelineKindIssueComment && item.IssueComment != nil:
