@@ -671,3 +671,125 @@ func TestConversationBlocksRenderMarkdownBodies(t *testing.T) {
 		}
 	}
 }
+
+func reviewThreadFixture(id, reviewID, body string) model.ReviewThread {
+	return model.ReviewThread{
+		ID: id, Path: "a/b.go", Line: 12, SubjectType: model.ThreadSubjectLine,
+		Comments: []model.ReviewComment{{
+			ID: id + "-c1", ReviewID: reviewID, Author: model.User{Login: "copilot-pull-request-reviewer"},
+			Body: body, URL: "https://example.test/" + id,
+		}},
+	}
+}
+
+func blockIDs(blocks []widget.Block) []string {
+	ids := make([]string, len(blocks))
+	for i, b := range blocks {
+		ids[i] = b.ID
+	}
+	return ids
+}
+
+// TestConversationBlocksThreadsFollowTheirReview pins that review threads
+// render directly after the review that started them, in thread order, and
+// that other timeline blocks keep their positions.
+func TestConversationBlocksThreadsFollowTheirReview(t *testing.T) {
+	t.Parallel()
+
+	pr := &model.PullRequest{
+		Timeline: []model.TimelineItem{
+			{Kind: model.TimelineKindIssueComment, IssueComment: &model.IssueComment{Body: "first"}},
+			{Kind: model.TimelineKindReview, Review: &model.Review{ID: "R1", Author: model.User{Login: "erin"}, State: model.ReviewStateCommented}},
+			{Kind: model.TimelineKindCommit, Commit: &model.Commit{OID: "abcdef1234567890"}},
+		},
+		ReviewThreads: []model.ReviewThread{
+			reviewThreadFixture("A", "R1", "alpha body"),
+			reviewThreadFixture("B", "R1", "beta body"),
+		},
+	}
+	got := blockIDs(conversationBlocks(pr, nil, nil))
+	want := []string{"timeline:2", "timeline:1", "thread:A", "thread:B", "timeline:0"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Errorf("block IDs = %v, want %v", got, want)
+	}
+}
+
+// TestConversationBlocksThreadBlock pins the thread block's identity, URL,
+// header and that a Bot-authored comment body renders.
+func TestConversationBlocksThreadBlock(t *testing.T) {
+	t.Parallel()
+
+	th := reviewThreadFixture("T", "R1", "consider renaming")
+	th.IsResolved = true
+	th.IsOutdated = true
+	pr := &model.PullRequest{
+		Timeline: []model.TimelineItem{
+			{Kind: model.TimelineKindReview, Review: &model.Review{ID: "R1", State: model.ReviewStateCommented}},
+		},
+		ReviewThreads: []model.ReviewThread{th},
+	}
+	b, ok := findBlock(conversationBlocks(pr, nil, nil), "thread:T")
+	if !ok {
+		t.Fatal("thread block not found")
+	}
+	if !b.Selectable || b.URL != "https://example.test/T" {
+		t.Errorf("Selectable=%v URL=%q", b.Selectable, b.URL)
+	}
+	text := blockText(b, 80)
+	for _, want := range []string{"a/b.go:12", "resolved, outdated", "consider renaming", "copilot-pull-request-reviewer"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("thread text %q missing %q", text, want)
+		}
+	}
+}
+
+// TestConversationBlocksOrphanThreadsComeFirst pins that a thread whose
+// review is not in the timeline is shown at the newest end.
+func TestConversationBlocksOrphanThreadsComeFirst(t *testing.T) {
+	t.Parallel()
+
+	pr := &model.PullRequest{
+		Timeline: []model.TimelineItem{
+			{Kind: model.TimelineKindIssueComment, IssueComment: &model.IssueComment{Body: "x"}},
+		},
+		ReviewThreads: []model.ReviewThread{reviewThreadFixture("O", "gone", "orphan")},
+	}
+	got := blockIDs(conversationBlocks(pr, nil, nil))
+	want := []string{"thread:O", "timeline:0"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Errorf("block IDs = %v, want %v", got, want)
+	}
+}
+
+func TestConversationBlocksThreadWithoutCommentsIsSkipped(t *testing.T) {
+	t.Parallel()
+
+	pr := &model.PullRequest{ReviewThreads: []model.ReviewThread{{ID: "E", Path: "p"}}}
+	if blocks := conversationBlocks(pr, nil, nil); len(blocks) != 0 {
+		t.Errorf("blocks = %v, want none", blockIDs(blocks))
+	}
+}
+
+func TestThreadLocation(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		th   model.ReviewThread
+		want string
+	}{
+		{"line", model.ReviewThread{Path: "p", Line: 3}, "p:3"},
+		{"range", model.ReviewThread{Path: "p", Line: 5, StartLine: 3}, "p:3-5"},
+		{"outdated uses original", model.ReviewThread{Path: "p", OriginalLine: 7}, "p:7"},
+		{"file", model.ReviewThread{Path: "p", Line: 3, SubjectType: model.ThreadSubjectFile}, "p"},
+		{"no line", model.ReviewThread{Path: "p"}, "p"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := threadLocation(tc.th); got != tc.want {
+				t.Errorf("threadLocation = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
