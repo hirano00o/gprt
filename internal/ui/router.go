@@ -548,7 +548,11 @@ func (a *App) dispatch(action keys.Action, count int) {
 	case keys.ActionDiffComment:
 		switch a.app.GetFocus() {
 		case a.prView:
-			a.openGeneralCommentComposer()
+			if th, ok := a.currentPRTabThread(); ok {
+				a.replyToThread(th)
+			} else {
+				a.openGeneralCommentComposer()
+			}
 		case a.diffView:
 			a.diffCommentOrReply()
 		}
@@ -557,24 +561,38 @@ func (a *App) dispatch(action keys.Action, count int) {
 			a.diffCommentFile()
 		}
 	case keys.ActionThreadReply:
-		if a.app.GetFocus() == a.diffView {
+		switch a.app.GetFocus() {
+		case a.prView:
+			a.onPRTabThread(a.replyToThread)
+		case a.diffView:
 			a.replyToCurrentThread()
 		}
 	case keys.ActionThreadToggleResolved:
-		if a.app.GetFocus() == a.diffView {
+		switch a.app.GetFocus() {
+		case a.prView:
+			a.onPRTabThread(a.toggleThreadResolved)
+		case a.diffView:
 			a.toggleCurrentThreadResolved()
 		}
 	case keys.ActionCommentEdit:
 		switch a.app.GetFocus() {
 		case a.prView:
-			a.editCurrentComment()
+			if th, ok := a.currentPRTabThread(); ok {
+				a.editThreadComment(th)
+			} else {
+				a.editCurrentComment()
+			}
 		case a.diffView:
 			a.editCurrentThreadComment()
 		}
 	case keys.ActionCommentDelete:
 		switch a.app.GetFocus() {
 		case a.prView:
-			a.deleteCurrentComment()
+			if th, ok := a.currentPRTabThread(); ok {
+				a.deleteThreadComment(th)
+			} else {
+				a.deleteCurrentComment()
+			}
 		case a.diffView:
 			a.deleteCurrentThreadComment()
 		}
@@ -591,7 +609,11 @@ func (a *App) dispatch(action keys.Action, count int) {
 	case keys.ActionCommentReact:
 		switch a.app.GetFocus() {
 		case a.prView:
-			a.reactToCurrentPRTabBlock()
+			if th, ok := a.currentPRTabThread(); ok {
+				a.reactToThreadComment(th)
+			} else {
+				a.reactToCurrentPRTabBlock()
+			}
 		case a.diffView:
 			a.reactToCurrentThreadComment()
 		}

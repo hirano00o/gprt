@@ -133,6 +133,41 @@ func (a *App) diffCommentFile() {
 	a.openFileCommentComposer(path)
 }
 
+// currentPRTabThread returns the review thread under the PR tab's cursor,
+// the PR-tab counterpart of DiffView.CursorThread: false unless the PR tab
+// has focus and its cursor is on a "thread:<id>" block of the open pull
+// request.
+func (a *App) currentPRTabThread() (model.ReviewThread, bool) {
+	if a.app.GetFocus() != a.prView {
+		return model.ReviewThread{}, false
+	}
+	id, ok := strings.CutPrefix(a.prView.CurrentID(), "thread:")
+	if !ok {
+		return model.ReviewThread{}, false
+	}
+	pr := a.deps.Store.CurrentPR()
+	if pr == nil {
+		return model.ReviewThread{}, false
+	}
+	for _, th := range pr.ReviewThreads {
+		if th.ID == id {
+			return th, true
+		}
+	}
+	return model.ReviewThread{}, false
+}
+
+// onPRTabThread runs act on the PR tab's current thread, toasting "not on a
+// comment thread" (as the diff does) when the cursor is on any other block.
+func (a *App) onPRTabThread(act func(model.ReviewThread)) {
+	th, ok := a.currentPRTabThread()
+	if !ok {
+		a.showToast("not on a comment thread", theme.Warning)
+		return
+	}
+	act(th)
+}
+
 // replyToCurrentThread implements "r" (thread.reply) and "c" on a thread
 // row: toasts when the cursor is not actually on a thread.
 func (a *App) replyToCurrentThread() {
@@ -141,6 +176,11 @@ func (a *App) replyToCurrentThread() {
 		a.showToast("not on a comment thread", theme.Warning)
 		return
 	}
+	a.replyToThread(th)
+}
+
+// replyToThread runs the reply action on th, the thread under the cursor on either tab.
+func (a *App) replyToThread(th model.ReviewThread) {
 	author := "unknown"
 	if len(th.Comments) > 0 && th.Comments[0].Author.Login != "" {
 		author = th.Comments[0].Author.Login
@@ -158,6 +198,11 @@ func (a *App) toggleCurrentThreadResolved() {
 		a.showToast("not on a comment thread", theme.Warning)
 		return
 	}
+	a.toggleThreadResolved(th)
+}
+
+// toggleThreadResolved runs the toggle-resolved action on th, the thread under the cursor on either tab.
+func (a *App) toggleThreadResolved(th model.ReviewThread) {
 	a.deps.Store.SetThreadResolved(th.ID, !th.IsResolved)
 }
 
@@ -197,6 +242,11 @@ func (a *App) editCurrentThreadComment() {
 		a.showToast("not on a comment thread", theme.Warning)
 		return
 	}
+	a.editThreadComment(th)
+}
+
+// editThreadComment runs the edit action on th, the thread under the cursor on either tab.
+func (a *App) editThreadComment(th model.ReviewThread) {
 	candidates := editableReviewComments(th)
 	switch len(candidates) {
 	case 0:
@@ -219,6 +269,11 @@ func (a *App) deleteCurrentThreadComment() {
 		a.showToast("not on a comment thread", theme.Warning)
 		return
 	}
+	a.deleteThreadComment(th)
+}
+
+// deleteThreadComment runs the delete action on th, the thread under the cursor on either tab.
+func (a *App) deleteThreadComment(th model.ReviewThread) {
 	candidates := deletableReviewComments(th)
 	switch len(candidates) {
 	case 0:

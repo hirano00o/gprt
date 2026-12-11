@@ -103,12 +103,12 @@ var defaultTable = []defaultEntry{
 	{[]Context{ContextDiff}, "V", ActionDiffVisual},
 	{[]Context{ContextDiff, ContextPR}, "c", ActionDiffComment},
 	{[]Context{ContextThread}, "c", ActionThreadReply},
-	{[]Context{ContextThread}, "r", ActionThreadReply},
+	{[]Context{ContextThread, ContextPR}, "r", ActionThreadReply},
 	{[]Context{ContextDiff}, "C", ActionDiffCommentFile},
 
 	{[]Context{ContextComment, ContextPR}, "e", ActionCommentEdit},
 	{[]Context{ContextComment, ContextPR}, "d", ActionCommentDelete},
-	{[]Context{ContextThread}, "x", ActionThreadToggleResolved},
+	{[]Context{ContextThread, ContextPR}, "x", ActionThreadToggleResolved},
 	{[]Context{ContextComment, ContextPR}, "a", ActionCommentReact},
 
 	// "PR open" (docs/KEYBINDINGS.md), not just the PR tab: the pending

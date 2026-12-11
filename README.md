@@ -129,9 +129,10 @@ All keys below except the editor's own can be remapped. The full reference, incl
 
 | Key | Action |
 |-----|--------|
-| `c` | New comment |
-| `e` / `d` | Edit / delete your own comment; `e` on the description edits it |
-| `a` | Add or remove a reaction |
+| `c` | New comment (on a review thread: reply) |
+| `r` / `x` | On a review thread: reply / resolve or unresolve |
+| `e` / `d` | Edit / delete your own comment (also in a review thread); `e` on the description edits it |
+| `a` | Add or remove a reaction (also on a review thread's comment) |
 | `E` | Edit title, body, base branch, labels, reviewers, draft |
 | `S` | Submit a review: Approve, Request changes, or Comment |
 | `p` | Pending review comments and saved drafts |
