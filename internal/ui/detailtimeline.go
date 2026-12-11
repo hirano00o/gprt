@@ -10,7 +10,8 @@ import (
 	"github.com/hirano00o/gprt/internal/ui/widget"
 )
 
-// conversationBlocks renders one block per timeline item, newest first
+// conversationBlocks renders one block per timeline item, newest first,
+// with each review's threads directly after the review block
 // (pr.Timeline is oldest first, so it is walked from the end). Block IDs keep
 // the original slice index because the composer and reaction picker parse it
 // back to look up pr.Timeline[i]:
@@ -27,6 +28,20 @@ func conversationBlocks(pr *model.PullRequest, logger *slog.Logger, images image
 		logger = slog.New(slog.DiscardHandler)
 	}
 	blocks := make([]widget.Block, 0, len(pr.Timeline))
+	byReview := threadsByReview(pr.ReviewThreads)
+	// Threads of reviews missing from the timeline (e.g. dropped by its page
+	// limit) go at the newest end rather than disappearing.
+	inTimeline := make(map[string]bool)
+	for _, item := range pr.Timeline {
+		if item.Kind == model.TimelineKindReview && item.Review != nil {
+			inTimeline[item.Review.ID] = true
+		}
+	}
+	for _, t := range pr.ReviewThreads {
+		if len(t.Comments) > 0 && !inTimeline[t.Comments[0].ReviewID] {
+			blocks = append(blocks, threadBlock(t, images))
+		}
+	}
 	for i := len(pr.Timeline) - 1; i >= 0; i-- {
 		item := pr.Timeline[i]
 		id := fmt.Sprintf("timeline:%d", i)
@@ -35,6 +50,9 @@ func conversationBlocks(pr *model.PullRequest, logger *slog.Logger, images image
 			blocks = append(blocks, issueCommentBlock(id, item.IssueComment, images))
 		case item.Kind == model.TimelineKindReview && item.Review != nil:
 			blocks = append(blocks, reviewBlock(id, item.Review, images))
+			for _, t := range byReview[item.Review.ID] {
+				blocks = append(blocks, threadBlock(t, images))
+			}
 		case item.Kind == model.TimelineKindCommit && item.Commit != nil:
 			blocks = append(blocks, commitBlock(id, item.Commit))
 		case item.Kind == model.TimelineKindEvent && item.Event != nil:

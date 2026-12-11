@@ -2022,7 +2022,7 @@ func (b *diffBuilder) appendThread(t model.ReviewThread) {
 		return
 	}
 	for _, c := range t.Comments {
-		b.rows = append(b.rows, diffRow{kind: rowKindThreadComment, lines: commentLines(c, b.width, b.dv.imageSourceFor(c.ID))})
+		b.rows = append(b.rows, diffRow{kind: rowKindThreadComment, lines: CommentLines(c, b.width, b.dv.imageSourceFor(c.ID))})
 	}
 }
 
@@ -2041,6 +2041,18 @@ func threadHeaderSpans(t model.ReviewThread, folded bool) []Span {
 		created = t.Comments[0].CreatedAt
 	}
 
+	replies := len(t.Comments) - 1
+	if replies < 0 {
+		replies = 0
+	}
+
+	text := fmt.Sprintf("%s @%s · %s · %s · %d replies", glyph, author, relativeTimeShort(created), ThreadStatus(t), replies)
+	return []Span{{Text: text, Style: theme.Base}}
+}
+
+// ThreadStatus renders t's state as "open", "resolved", "outdated" or
+// "resolved, outdated".
+func ThreadStatus(t model.ReviewThread) string {
 	var status []string
 	if t.IsResolved {
 		status = append(status, "resolved")
@@ -2051,25 +2063,18 @@ func threadHeaderSpans(t model.ReviewThread, folded bool) []Span {
 	if len(status) == 0 {
 		status = append(status, "open")
 	}
-
-	replies := len(t.Comments) - 1
-	if replies < 0 {
-		replies = 0
-	}
-
-	text := fmt.Sprintf("%s @%s · %s · %s · %d replies", glyph, author, relativeTimeShort(created), strings.Join(status, ", "), replies)
-	return []Span{{Text: text, Style: theme.Base}}
+	return strings.Join(status, ", ")
 }
 
 // commentBorder is the left-border glyph indenting every line of a rendered
 // review comment, matching diffview.nvim-style inline thread blocks.
 const commentBorder = "│ "
 
-// commentLines renders one review comment: an "@login · <relative>" header,
+// CommentLines renders one review comment: an "@login · <relative>" header,
 // its body rendered as Markdown to width (minus the border's own width), and
 // a reactions summary line when it has any — all indented with
-// commentBorder.
-func commentLines(c model.ReviewComment, width int, images ImageSource) [][]Span {
+// commentBorder. It is exported so the PR tab can render review threads.
+func CommentLines(c model.ReviewComment, width int, images ImageSource) [][]Span {
 	borderWidth := SpanWidth([]Span{{Text: commentBorder}})
 	bodyWidth := width - borderWidth
 	if bodyWidth < 1 {

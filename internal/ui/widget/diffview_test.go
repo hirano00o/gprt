@@ -853,7 +853,7 @@ func TestDiffViewPendingCommentShowsBadge(t *testing.T) {
 	}
 }
 
-// TestDiffViewCommentReactionLineBoldsViewerReaction covers commentLines'
+// TestDiffViewCommentReactionLineBoldsViewerReaction covers CommentLines'
 // own reaction summary line: a group the viewer has reacted with
 // (ViewerHasReacted) renders bold, one they have not does not.
 func TestDiffViewCommentReactionLineBoldsViewerReaction(t *testing.T) {
@@ -1465,7 +1465,7 @@ func TestCommentLinesRenderMarkdownBodyInsideBorder(t *testing.T) {
 		Body:   "# Plan\n- first step is rather long indeed\n- `code`",
 		State:  model.ReviewCommentStateSubmitted,
 	}
-	lines := commentLines(c, 24, nil)
+	lines := CommentLines(c, 24, nil)
 
 	var text []string
 	for _, line := range lines {
