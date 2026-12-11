@@ -59,7 +59,7 @@ func TestMapPullRequest_AllReviewerUnionBranches(t *testing.T) {
 		ReviewRequests: []model.Reviewer{
 			{Login: "bob", Kind: model.ReviewerKindUser, AsCodeOwner: true},
 			{Login: "core", Kind: model.ReviewerKindTeam, AsCodeOwner: false},
-			{Login: "some-bot", Kind: model.ReviewerKindOther, AsCodeOwner: false},
+			{Login: "some-bot", Kind: model.ReviewerKindBot, AsCodeOwner: false},
 			{Login: "some-mannequin", Kind: model.ReviewerKindOther, AsCodeOwner: false},
 			// EnterpriseTeam has no name: the query deliberately does not
 			// select its "slug" field (an inline fragment on

@@ -31,6 +31,13 @@ func (t rewriteTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 // Callers should defer srv.Close().
 func newTestClient(t *testing.T, handler http.HandlerFunc) (*Client, *httptest.Server) {
 	t.Helper()
+	return newTestClientForHost(t, "example.com", handler)
+}
+
+// newTestClientForHost is newTestClient with a chosen Client host, for
+// behaviour that differs between github.com and GHES.
+func newTestClientForHost(t *testing.T, host string, handler http.HandlerFunc) (*Client, *httptest.Server) {
+	t.Helper()
 
 	srv := httptest.NewServer(handler)
 	base, err := url.Parse(srv.URL)
@@ -39,7 +46,7 @@ func newTestClient(t *testing.T, handler http.HandlerFunc) (*Client, *httptest.S
 	}
 
 	c, err := New(Options{
-		Host:      "example.com",
+		Host:      host,
 		Token:     "test-token",
 		Transport: rewriteTransport{base: base},
 	})

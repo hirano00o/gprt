@@ -143,12 +143,12 @@ func sortedKeys(m map[string]bool) []string {
 // editFormDiff is editFormComputeDiff's result: which of the three
 // mutations Save would enqueue, and with what arguments.
 type editFormDiff struct {
-	metaChanged      bool
-	meta             gh.UpdatePullRequestInput
-	reviewersChanged bool
-	userIDs, teamIDs []string
-	draftChanged     bool
-	draft            bool
+	metaChanged              bool
+	meta                     gh.UpdatePullRequestInput
+	reviewersChanged         bool
+	userIDs, teamIDs, botIDs []string
+	draftChanged             bool
+	draft                    bool
 }
 
 // empty reports whether the diff has nothing to enqueue at all.
@@ -409,9 +409,12 @@ func (a *App) editFormComputeDiff() editFormDiff {
 	if !equalStringSet(curReviewerIDs, a.editFormOriginal.reviewerIDs) {
 		diff.reviewersChanged = true
 		for _, r := range a.editFormSelectedReviewers {
-			if r.Kind == model.ReviewerKindTeam {
+			switch r.Kind {
+			case model.ReviewerKindTeam:
 				diff.teamIDs = append(diff.teamIDs, r.ID)
-			} else {
+			case model.ReviewerKindBot:
+				diff.botIDs = append(diff.botIDs, r.ID)
+			default:
 				diff.userIDs = append(diff.userIDs, r.ID)
 			}
 		}
@@ -463,7 +466,7 @@ func (a *App) saveEditForm() {
 		}
 	}
 	if diff.reviewersChanged {
-		if a.deps.Store.SetReviewers(diff.userIDs, diff.teamIDs) {
+		if a.deps.Store.SetReviewers(diff.userIDs, diff.teamIDs, diff.botIDs) {
 			a.editFormSteps = append(a.editFormSteps, editFormStep{successVerb: "reviewers updated"})
 		}
 	}

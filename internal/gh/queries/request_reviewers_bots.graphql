@@ -1,0 +1,36 @@
+# Same as request_reviewers.graphql plus botIds: only sent on github.com,
+# since GHES schemas may lack RequestReviewsInput.botIds and an unknown input
+# field is a validation error there.
+mutation RequestReviewers($id: ID!, $userIds: [ID!], $teamIds: [ID!], $botIds: [ID!], $union: Boolean) {
+  requestReviews(input: { pullRequestId: $id, userIds: $userIds, teamIds: $teamIds, botIds: $botIds, union: $union }) {
+    pullRequest {
+      reviewRequests(first: 100) {
+        nodes {
+          asCodeOwner
+          requestedReviewer {
+            __typename
+            ... on User {
+              id
+              login
+            }
+            ... on Team {
+              id
+              slug
+            }
+            ... on Bot {
+              id
+              login
+            }
+            ... on Mannequin {
+              login
+            }
+            # No fragment for EnterpriseTeam: see queries/search.graphql for why
+            # (that type does not exist on GitHub Enterprise Server, and an
+            # inline fragment on a type absent from the schema is a query
+            # validation error there).
+          }
+        }
+      }
+    }
+  }
+}

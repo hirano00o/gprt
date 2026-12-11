@@ -5,14 +5,17 @@ import (
 	"sync"
 	"time"
 
+	"github.com/cli/go-gh/v2/pkg/auth"
+
 	"github.com/hirano00o/gprt/internal/model"
 )
 
 var (
-	updatePullRequestQuery  = sync.OnceValue(func() string { return mustLoadQuery("update_pull_request.graphql") })
-	requestReviewersQuery   = sync.OnceValue(func() string { return mustLoadQuery("request_reviewers.graphql") })
-	markReadyForReviewQuery = sync.OnceValue(func() string { return mustLoadQuery("mark_ready_for_review.graphql") })
-	convertToDraftQuery     = sync.OnceValue(func() string { return mustLoadQuery("convert_to_draft.graphql") })
+	updatePullRequestQuery    = sync.OnceValue(func() string { return mustLoadQuery("update_pull_request.graphql") })
+	requestReviewersQuery     = sync.OnceValue(func() string { return mustLoadQuery("request_reviewers.graphql") })
+	requestReviewersBotsQuery = sync.OnceValue(func() string { return mustLoadQuery("request_reviewers_bots.graphql") })
+	markReadyForReviewQuery   = sync.OnceValue(func() string { return mustLoadQuery("mark_ready_for_review.graphql") })
+	convertToDraftQuery       = sync.OnceValue(func() string { return mustLoadQuery("convert_to_draft.graphql") })
 )
 
 // UpdatePullRequestInput carries updatePullRequest's optional fields. A nil
@@ -142,12 +145,22 @@ func nonNilIDs(ids []string) []string {
 // RequestReviewers replaces (union: false) or adds to (union: true) id's
 // requested reviewers via GraphQL's requestReviews mutation, returning the
 // pull request's full, refreshed set of review requests.
+//
+// botIDs (e.g. Copilot) are sent only on github.com: a GHES schema may lack
+// RequestReviewsInput.botIds, and an unknown input field is a validation
+// error there, so on any other host botIDs is ignored and the query
+// without botIds is used.
 func (c *Client) RequestReviewers(
-	ctx context.Context, id string, userIDs, teamIDs []string, union bool,
+	ctx context.Context, id string, userIDs, teamIDs, botIDs []string, union bool,
 ) ([]model.Reviewer, error) {
 	variables := map[string]any{"id": id, "userIds": nonNilIDs(userIDs), "teamIds": nonNilIDs(teamIDs), "union": union}
+	query := requestReviewersQuery()
+	if auth.NormalizeHostname(c.host) == "github.com" {
+		variables["botIds"] = nonNilIDs(botIDs)
+		query = requestReviewersBotsQuery()
+	}
 	var resp requestReviewersResponse
-	if err := c.gql.DoWithContext(ctx, requestReviewersQuery(), variables, &resp); err != nil {
+	if err := c.gql.DoWithContext(ctx, query, variables, &resp); err != nil {
 		return nil, classify(err)
 	}
 	if resp.RequestReviews == nil || resp.RequestReviews.PullRequest == nil {

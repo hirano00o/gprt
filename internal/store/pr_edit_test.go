@@ -101,14 +101,14 @@ func TestSetReviewers_Success_AppliesReviewRequests(t *testing.T) {
 		}
 		return gh.DetailResult{PR: pr}, nil
 	})
-	gitHub.setRequestReviewersFunc(func(_ context.Context, id string, userIDs, teamIDs []string, union bool) ([]model.Reviewer, error) {
+	gitHub.setRequestReviewersFunc(func(_ context.Context, id string, userIDs, teamIDs, botIDs []string, union bool) ([]model.Reviewer, error) {
 		if id != "PR_1" || union {
 			t.Errorf("RequestReviewers called with id=%q union=%v, want id=PR_1 union=false", id, union)
 		}
 		return want, nil
 	})
 
-	if !s.SetReviewers([]string{"U_1"}, nil) {
+	if !s.SetReviewers([]string{"U_1"}, nil, nil) {
 		t.Fatal("SetReviewers() = false, want true")
 	}
 	runUntilIdle(t, disp)
@@ -134,7 +134,7 @@ func TestSetReviewers_NilSlices_PassesEmptyArraysToGitHub(t *testing.T) {
 	ref := commentTestRef(1)
 	openPRWithID(t, s, gitHub, disp, ref, "PR_1")
 
-	if !s.SetReviewers(nil, nil) {
+	if !s.SetReviewers(nil, nil, nil) {
 		t.Fatal("SetReviewers() = false, want true")
 	}
 	runUntilIdle(t, disp)
@@ -346,5 +346,24 @@ func TestReopen_Success(t *testing.T) {
 
 	if got := s.CurrentPR().State; got != model.PRStateOpen {
 		t.Errorf("CurrentPR().State = %v, want %v", got, model.PRStateOpen)
+	}
+}
+
+func TestSetReviewers_PassesBotIDs(t *testing.T) {
+	t.Parallel()
+
+	gitHub := newFakeGitHub()
+	disp := newFakeDispatcher()
+	s := newTestStore(t, config.Default(), gitHub, disp)
+	openPRWithID(t, s, gitHub, disp, commentTestRef(1), "PR_1")
+
+	if !s.SetReviewers(nil, nil, []string{"BOT_1"}) {
+		t.Fatal("SetReviewers() = false, want true")
+	}
+	runUntilIdle(t, disp)
+
+	calls := gitHub.requestReviewersCallsSnapshot()
+	if len(calls) != 1 || len(calls[0].botIDs) != 1 || calls[0].botIDs[0] != "BOT_1" {
+		t.Fatalf("RequestReviewers calls = %+v, want botIDs [BOT_1]", calls)
 	}
 }

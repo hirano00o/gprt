@@ -167,9 +167,9 @@ type updatePullRequestCall struct {
 }
 
 type requestReviewersCall struct {
-	id               string
-	userIDs, teamIDs []string
-	union            bool
+	id                       string
+	userIDs, teamIDs, botIDs []string
+	union                    bool
 }
 
 type mergePullRequestCall struct {
@@ -1251,11 +1251,11 @@ func (f *fakeGitHub) RequestReviewersCalls() []requestReviewersCall {
 }
 
 func (f *fakeGitHub) RequestReviewers(
-	_ context.Context, id string, userIDs, teamIDs []string, union bool,
+	_ context.Context, id string, userIDs, teamIDs, botIDs []string, union bool,
 ) ([]model.Reviewer, error) {
 	f.mu.Lock()
 	f.requestReviewersCalls = append(
-		f.requestReviewersCalls, requestReviewersCall{id: id, userIDs: userIDs, teamIDs: teamIDs, union: union},
+		f.requestReviewersCalls, requestReviewersCall{id: id, userIDs: userIDs, teamIDs: teamIDs, botIDs: botIDs, union: union},
 	)
 	err := f.requestReviewersErr
 	f.mu.Unlock()
@@ -1268,6 +1268,9 @@ func (f *fakeGitHub) RequestReviewers(
 	}
 	for _, tid := range teamIDs {
 		reviewers = append(reviewers, model.Reviewer{ID: tid, Kind: model.ReviewerKindTeam})
+	}
+	for _, bid := range botIDs {
+		reviewers = append(reviewers, model.Reviewer{ID: bid, Kind: model.ReviewerKindBot})
 	}
 	return reviewers, nil
 }

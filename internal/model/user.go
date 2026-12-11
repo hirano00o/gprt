@@ -31,17 +31,28 @@ type ReviewerKind string
 const (
 	ReviewerKindUser  ReviewerKind = "User"
 	ReviewerKindTeam  ReviewerKind = "Team"
+	ReviewerKindBot   ReviewerKind = "Bot"
 	ReviewerKindOther ReviewerKind = "Other"
 )
 
-// Reviewer is a requested reviewer: an individual user or a team. ID is
-// the GraphQL node ID (a User or Team ID), needed to build a
-// RequestReviewsInput's userIds/teamIds when editing a pull request's
-// reviewers (M5); it is empty for a Bot/Mannequin/EnterpriseTeam/removed
-// reviewer, none of which RequestReviewers can target directly.
+// Reviewer is a requested reviewer: an individual user, a team, or a bot
+// (Copilot). ID is the GraphQL node ID (a User, Team or Bot ID), needed to
+// build a RequestReviewsInput's userIds/teamIds/botIds when editing a pull
+// request's reviewers (M5); it is empty for a Mannequin/EnterpriseTeam/
+// removed reviewer, none of which RequestReviewers can target directly.
 type Reviewer struct {
 	ID          string
 	Login       string
 	Kind        ReviewerKind
 	AsCodeOwner bool
+}
+
+// CopilotReviewer is the GitHub Copilot code review bot. It is hardcoded
+// because no API lists the bots that can be requested as reviewers
+// (mentionableUsers returns Users only); gh CLI hardcodes it too. The node
+// ID is the global one on github.com.
+var CopilotReviewer = Reviewer{
+	ID:    "BOT_kgDOCnlnWA",
+	Login: "copilot-pull-request-reviewer",
+	Kind:  ReviewerKindBot,
 }

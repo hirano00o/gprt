@@ -775,18 +775,21 @@ func (a *App) closeCreateForm() {
 	}
 }
 
-// splitReviewerIDs splits selected into user/team ID slices by
+// splitReviewerIDs splits selected into user/team/bot ID slices by
 // model.Reviewer.Kind, mirroring editFormComputeDiff's own reviewer-splitting
 // loop for the edit-PR form.
-func splitReviewerIDs(selected map[string]model.Reviewer) (userIDs, teamIDs []string) {
+func splitReviewerIDs(selected map[string]model.Reviewer) (userIDs, teamIDs, botIDs []string) {
 	for _, r := range selected {
-		if r.Kind == model.ReviewerKindTeam {
+		switch r.Kind {
+		case model.ReviewerKindTeam:
 			teamIDs = append(teamIDs, r.ID)
-		} else {
+		case model.ReviewerKindBot:
+			botIDs = append(botIDs, r.ID)
+		default:
 			userIDs = append(userIDs, r.ID)
 		}
 	}
-	return userIDs, teamIDs
+	return userIDs, teamIDs, botIDs
 }
 
 // submitCreateForm implements the form's "Create" button (and Ctrl-s):
@@ -855,7 +858,7 @@ func (a *App) submitCreateForm() {
 		return
 	}
 
-	userIDs, teamIDs := splitReviewerIDs(a.createFormSelectedReviewers)
+	userIDs, teamIDs, botIDs := splitReviewerIDs(a.createFormSelectedReviewers)
 	in := gh.CreatePullRequestInput{
 		RepositoryID: info.ID,
 		BaseRefName:  base,
@@ -865,7 +868,7 @@ func (a *App) submitCreateForm() {
 		Draft:        a.createFormDraftBox.IsChecked(),
 	}
 	a.createFormPending = &createFormPending{}
-	a.deps.Store.CreatePullRequest(in, userIDs, teamIDs)
+	a.deps.Store.CreatePullRequest(in, userIDs, teamIDs, botIDs)
 }
 
 // onPullRequestCreated reacts to store.EventPullRequestCreated for a

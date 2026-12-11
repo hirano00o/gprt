@@ -385,8 +385,8 @@ func labelName(l *struct {
 }
 
 // detailReviewerName renders a ReviewRequestedEvent/ReviewRequestRemovedEvent's
-// requestedReviewer (User or Team only — see pull_request.graphql, which
-// unlike reviewRequests' own union selects no Bot/Mannequin fragment for
+// requestedReviewer (User, Team or Bot — see pull_request.graphql, which
+// unlike reviewRequests' own union selects no Mannequin fragment for
 // these two event types) as a display name, or "(removed)" for a null
 // union (a deleted account or team) or an unselected type.
 func detailReviewerName(r *requestedReviewerFragment) string {
@@ -398,6 +398,8 @@ func detailReviewerName(r *requestedReviewerFragment) string {
 		return r.Login
 	case "Team":
 		return r.Slug
+	case "Bot":
+		return r.Login
 	default:
 		return "(removed)"
 	}

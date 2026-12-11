@@ -501,7 +501,7 @@ func TestCreateFormReviewersOverlaySelectUserWritesBackAndUpdatesButton(t *testi
 	waitFor(t, app.app, func() bool { return app.deps.Store.MentionableUsersOf(repo) != nil })
 
 	act(app.app, func() {
-		app.editReviewersView.SetCurrentItem(0)
+		app.editReviewersView.SetCurrentItem(1) // 0 is Copilot
 		app.toggleCurrentEditReviewer()
 	})
 	sendSpecial(app.app, tcell.KeyEnter) // confirm
@@ -1854,5 +1854,18 @@ func TestCreateFormShowsButtonsWithFirstField(t *testing.T) {
 	act(app.app, func() { screen.SetSize(80, 24) })
 	for _, want := range []string{"Repository", "Edit body", "Reviewers (0)", "Create", "Cancel"} {
 		waitFor(t, app.app, func() bool { return screenContains(screen, want) })
+	}
+}
+
+func TestSplitReviewerIDsSeparatesBots(t *testing.T) {
+	t.Parallel()
+
+	users, teams, bots := splitReviewerIDs(map[string]model.Reviewer{
+		"U_bob":  {ID: "U_bob", Kind: model.ReviewerKindUser},
+		"T_core": {ID: "T_core", Kind: model.ReviewerKindTeam},
+		"BOT_1":  {ID: "BOT_1", Kind: model.ReviewerKindBot},
+	})
+	if len(users) != 1 || users[0] != "U_bob" || len(teams) != 1 || teams[0] != "T_core" || len(bots) != 1 || bots[0] != "BOT_1" {
+		t.Errorf("splitReviewerIDs = %v, %v, %v, want [U_bob], [T_core], [BOT_1]", users, teams, bots)
 	}
 }

@@ -67,6 +67,7 @@ query PullRequestDetail(
               slug
             }
             ... on Bot {
+              id
               login
             }
             ... on Mannequin {
@@ -305,6 +306,9 @@ query PullRequestDetail(
               ... on Team {
                 slug
               }
+              ... on Bot {
+                login
+              }
             }
           }
           ... on ReviewRequestRemovedEvent {
@@ -319,6 +323,9 @@ query PullRequestDetail(
               }
               ... on Team {
                 slug
+              }
+              ... on Bot {
+                login
               }
             }
           }
