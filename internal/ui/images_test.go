@@ -350,8 +350,8 @@ func TestBlocksUseTheirOwnNodeIDAsImageSubject(t *testing.T) {
 			t.Errorf("block %s = %q, want the image's placeholder cells", b.ID, text)
 		}
 	}
-	if got := strings.Join(asked, ","); got != "PR_1,IC_1,R_1" {
-		t.Errorf("image subjects asked = %q, want PR_1,IC_1,R_1", got)
+	if got := strings.Join(asked, ","); got != "PR_1,R_1,IC_1" {
+		t.Errorf("image subjects asked = %q, want PR_1,R_1,IC_1 (timeline is newest first)", got)
 	}
 }
 
