@@ -133,6 +133,7 @@ All keys below except the editor's own can be remapped. The full reference, incl
 | `r` / `x` | On a review thread: reply / resolve or unresolve |
 | `e` / `d` | Edit / delete your own comment (also in a review thread); `e` on the description edits it |
 | `a` | Add or remove a reaction (also on a review thread's comment) |
+| `gx` | Open a URL written in the block (a menu when there are several) |
 | `E` | Edit title, body, base branch, labels, reviewers, draft |
 | `S` | Submit a review: Approve, Request changes, or Comment |
 | `p` | Pending review comments and saved drafts |

@@ -481,6 +481,10 @@ func (a *App) dispatch(action keys.Action, count int) {
 		a.quitWithConfirmIfMutating()
 	case keys.ActionGlobalCommand:
 		a.openCommandLine()
+	case keys.ActionDetailOpenLink:
+		if a.app.GetFocus() == a.prView {
+			a.openLinkInCurrentBlock()
+		}
 	case keys.ActionDetailTabNext:
 		a.nextTab()
 	case keys.ActionDetailTabPrev:

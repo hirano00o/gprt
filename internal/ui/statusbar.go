@@ -107,7 +107,7 @@ func (a *App) hintForFocus() string {
 	case a.listView:
 		return "j/k move  gg/G top/bottom  / filter  Enter open  o browser  R reload  ? help  q quit"
 	case a.prView:
-		return "j/k move  gg/G top/bottom  c comment  e/d edit/delete own  o browser  gt/Ctrl-l next tab  gT/Ctrl-h prev tab  Ctrl-w h back  ? help  q quit"
+		return "j/k move  gg/G top/bottom  c comment  e/d edit/delete own  o browser  gx link  gt/Ctrl-l next tab  gT/Ctrl-h prev tab  Ctrl-w h back  ? help  q quit"
 	case a.treeView:
 		return "j/k move  h/l collapse/expand  Enter/l open  Ctrl-w t hide tree  Ctrl-w l diff  gt/Ctrl-l next tab  ? help  q quit"
 	case a.diffView:
