@@ -97,14 +97,14 @@ func (s *Store) applyUpdatedPullRequestMeta(update model.PullRequest) {
 
 // SetReviewers replaces the current pull request's requested reviewers
 // (GitHub's requestReviews mutation with union: false, matching
-// docs/DESIGN.md's mutation-sequence table) with userIDs/teamIDs. Returns
+// docs/DESIGN.md's mutation-sequence table) with userIDs/teamIDs/botIDs. Returns
 // false (besides emitting an EventError) without enqueueing anything when
 // no pull request is open or its detail has not resolved yet.
 //
 // On success, the returned review requests replace ReviewRequests
 // optimistically, then the pull request is invalidated/refetched and the
 // list is refreshed.
-func (s *Store) SetReviewers(userIDs, teamIDs []string) bool {
+func (s *Store) SetReviewers(userIDs, teamIDs, botIDs []string) bool {
 	if !s.mutationTarget() {
 		return false
 	}
@@ -119,9 +119,10 @@ func (s *Store) SetReviewers(userIDs, teamIDs []string) bool {
 	// nil itself.
 	userIDs = nonNilIDs(userIDs)
 	teamIDs = nonNilIDs(teamIDs)
+	botIDs = nonNilIDs(botIDs)
 
 	s.enqueueMutationWithListRefresh("set_reviewers", func(ctx context.Context) (func(), error) {
-		reviewers, err := s.deps.GitHub.RequestReviewers(ctx, id, userIDs, teamIDs, false)
+		reviewers, err := s.deps.GitHub.RequestReviewers(ctx, id, userIDs, teamIDs, botIDs, false)
 		if err != nil {
 			return nil, err
 		}

@@ -93,7 +93,7 @@ type GitHub interface {
 
 	// Pull request edit/merge/create mutations (see pr_edit.go, pr_create.go).
 	UpdatePullRequest(ctx context.Context, id string, in gh.UpdatePullRequestInput) (model.PullRequest, error)
-	RequestReviewers(ctx context.Context, id string, userIDs, teamIDs []string, union bool) ([]model.Reviewer, error)
+	RequestReviewers(ctx context.Context, id string, userIDs, teamIDs, botIDs []string, union bool) ([]model.Reviewer, error)
 	MarkReadyForReview(ctx context.Context, id string) (bool, error)
 	ConvertToDraft(ctx context.Context, id string) (bool, error)
 	MergePullRequest(

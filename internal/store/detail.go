@@ -14,7 +14,12 @@ import (
 // detailCacheRest is the Key.Rest segment PR detail entries are cached
 // under (see cache.PRKey), distinguishing them from any other per-PR cache
 // namespace a later milestone might add (for example changed files).
-const detailCacheRest = "detail"
+//
+// Bumped from "detail" when Bot reviewers gained their node ID: an older
+// entry still decodes, but its Copilot request would have no ID, so the
+// edit form's replace-all requestReviews (botIds: []) would silently drop
+// it. A stale entry must never be read back rather than checked for IDs.
+const detailCacheRest = "detail-v2"
 
 // DetailState is a snapshot of the current pull request's detail fetch
 // status, as returned by Store.DetailState.

@@ -1639,7 +1639,7 @@ func TestReviewMutation_TargetChangedBeforeStart_DoesNotInvalidateCache(t *testi
 	// Seed refA's on-disk cache entry directly, so its continued presence
 	// below can only be explained by the prepare-failed mutation never
 	// having invalidated it.
-	key, err := cache.PRKey(s.deps.Host, "octocat", refA, "detail")
+	key, err := cache.PRKey(s.deps.Host, "octocat", refA, detailCacheRest)
 	if err != nil {
 		t.Fatalf("cache.PRKey() error = %v", err)
 	}

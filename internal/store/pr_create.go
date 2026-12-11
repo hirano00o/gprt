@@ -15,7 +15,7 @@ import (
 )
 
 // CreatePullRequest opens a new pull request via GitHub's createPullRequest
-// mutation and, if reviewerUserIDs/reviewerTeamIDs are non-empty, requests
+// mutation and, if reviewerUserIDs/reviewerTeamIDs/reviewerBotIDs are non-empty, requests
 // them on it (union: true, since they are the pull request's very first
 // reviewers — there is nothing yet to replace). Always enqueues (there is
 // no "no pull request open" precondition to fail on) and always returns
@@ -30,7 +30,7 @@ import (
 // run instead returns a success apply that emits EventPullRequestCreated
 // unconditionally and additionally reports the reviewer failure via its
 // own EventError (see the run closure below).
-func (s *Store) CreatePullRequest(in gh.CreatePullRequestInput, reviewerUserIDs, reviewerTeamIDs []string) bool {
+func (s *Store) CreatePullRequest(in gh.CreatePullRequestInput, reviewerUserIDs, reviewerTeamIDs, reviewerBotIDs []string) bool {
 	run := func(ctx context.Context) (func(), error) {
 		pr, err := s.deps.GitHub.CreatePullRequest(ctx, in)
 		if err != nil {
@@ -38,8 +38,8 @@ func (s *Store) CreatePullRequest(in gh.CreatePullRequestInput, reviewerUserIDs,
 		}
 
 		var reviewerErr error
-		if len(reviewerUserIDs) > 0 || len(reviewerTeamIDs) > 0 {
-			_, rerr := s.deps.GitHub.RequestReviewers(ctx, pr.ID, reviewerUserIDs, reviewerTeamIDs, true)
+		if len(reviewerUserIDs)+len(reviewerTeamIDs)+len(reviewerBotIDs) > 0 {
+			_, rerr := s.deps.GitHub.RequestReviewers(ctx, pr.ID, reviewerUserIDs, reviewerTeamIDs, reviewerBotIDs, true)
 			if rerr != nil {
 				reviewerErr = rerr
 			}

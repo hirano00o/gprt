@@ -43,7 +43,7 @@ type labelNode struct {
 // requestedReviewerFragment mirrors the "requestedReviewer" union on a
 // review request: __typename discriminates which of the other fields is
 // meaningful. Login carries the login for User, Bot, and Mannequin; Slug
-// carries the slug for Team; ID carries the node ID for User and Team only
+// carries the slug for Team; ID carries the node ID for User, Team and Bot only
 // (selected only by pull_request.graphql's reviewRequests connection, not
 // search.graphql or the timeline events' own requestedReviewer selections,
 // none of which need it — see model.Reviewer's own doc comment for why
@@ -188,9 +188,9 @@ func mapPullRequest(host string, node searchPullRequestNode) model.PullRequest {
 }
 
 // mapReviewer maps one reviewRequests node's union field into a
-// model.Reviewer. Only User and Team map to ReviewerKindUser/Team; Bot and
-// Mannequin still keep a display name (Login) but map to ReviewerKindOther,
-// same as EnterpriseTeam (which has no name available — see its case
+// model.Reviewer. User, Team and Bot map to their own kinds (each with its
+// node ID); Mannequin still keeps a display name (Login) but maps to
+// ReviewerKindOther, same as EnterpriseTeam (which has no name available — see its case
 // below) and a removed (null) reviewer, rather than being dropped
 // entirely — a review request that silently vanished from the list would
 // be a worse failure mode than an unstyled row.
@@ -210,7 +210,14 @@ func mapReviewer(rr reviewRequestNode) model.Reviewer {
 			Kind:        model.ReviewerKindTeam,
 			AsCodeOwner: rr.AsCodeOwner,
 		}
-	case "Bot", "Mannequin":
+	case "Bot":
+		return model.Reviewer{
+			ID:          rr.RequestedReviewer.ID,
+			Login:       rr.RequestedReviewer.Login,
+			Kind:        model.ReviewerKindBot,
+			AsCodeOwner: rr.AsCodeOwner,
+		}
+	case "Mannequin":
 		return model.Reviewer{
 			Login:       rr.RequestedReviewer.Login,
 			Kind:        model.ReviewerKindOther,

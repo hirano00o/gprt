@@ -15,6 +15,7 @@ mutation RequestReviewers($id: ID!, $userIds: [ID!], $teamIds: [ID!], $union: Bo
               slug
             }
             ... on Bot {
+              id
               login
             }
             ... on Mannequin {

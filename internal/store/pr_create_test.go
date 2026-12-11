@@ -25,14 +25,14 @@ func TestCreatePullRequest_Success_EmitsCreatedEventAndRefreshesList(t *testing.
 		}
 		return model.PullRequest{ID: "PR_new", Ref: newRef}, nil
 	})
-	gitHub.setRequestReviewersFunc(func(_ context.Context, id string, userIDs, teamIDs []string, union bool) ([]model.Reviewer, error) {
+	gitHub.setRequestReviewersFunc(func(_ context.Context, id string, userIDs, teamIDs, botIDs []string, union bool) ([]model.Reviewer, error) {
 		if id != "PR_new" || !union || len(userIDs) != 1 || userIDs[0] != "U_1" {
 			t.Errorf("RequestReviewers called with id=%q userIDs=%v union=%v", id, userIDs, union)
 		}
 		return nil, nil
 	})
 
-	if !s.CreatePullRequest(gh.CreatePullRequestInput{RepositoryID: "R_1", Title: "Add feature"}, []string{"U_1"}, nil) {
+	if !s.CreatePullRequest(gh.CreatePullRequestInput{RepositoryID: "R_1", Title: "Add feature"}, []string{"U_1"}, nil, nil) {
 		t.Fatal("CreatePullRequest() = false, want true")
 	}
 	runUntilIdle(t, disp)
@@ -67,11 +67,11 @@ func TestCreatePullRequest_ReviewerFailure_StillEmitsCreatedEvent(t *testing.T) 
 		return model.PullRequest{ID: "PR_new2", Ref: newRef}, nil
 	})
 	reviewerErr := errors.New("reviewer rejected")
-	gitHub.setRequestReviewersFunc(func(context.Context, string, []string, []string, bool) ([]model.Reviewer, error) {
+	gitHub.setRequestReviewersFunc(func(context.Context, string, []string, []string, []string, bool) ([]model.Reviewer, error) {
 		return nil, reviewerErr
 	})
 
-	if !s.CreatePullRequest(gh.CreatePullRequestInput{RepositoryID: "R_1", Title: "Add feature"}, []string{"U_bad"}, nil) {
+	if !s.CreatePullRequest(gh.CreatePullRequestInput{RepositoryID: "R_1", Title: "Add feature"}, []string{"U_bad"}, nil, nil) {
 		t.Fatal("CreatePullRequest() = false, want true")
 	}
 	runUntilIdle(t, disp)
@@ -110,7 +110,7 @@ func TestCreatePullRequest_CreateFailure_NoEventEmitted(t *testing.T) {
 		return model.PullRequest{}, wantErr
 	})
 
-	if !s.CreatePullRequest(gh.CreatePullRequestInput{RepositoryID: "R_1", Title: "Add feature"}, nil, nil) {
+	if !s.CreatePullRequest(gh.CreatePullRequestInput{RepositoryID: "R_1", Title: "Add feature"}, nil, nil, nil) {
 		t.Fatal("CreatePullRequest() = false, want true")
 	}
 	runUntilIdle(t, disp)
@@ -122,5 +122,28 @@ func TestCreatePullRequest_CreateFailure_NoEventEmitted(t *testing.T) {
 	}
 	if !hasErrorEvent(*events) {
 		t.Error("no EventError was emitted for the failed create")
+	}
+}
+
+// TestCreatePullRequest_BotOnlyReviewer_RequestsIt guards that a bot-only
+// selection (e.g. just Copilot) still triggers the follow-up request.
+func TestCreatePullRequest_BotOnlyReviewer_RequestsIt(t *testing.T) {
+	t.Parallel()
+
+	gitHub := newFakeGitHub()
+	disp := newFakeDispatcher()
+	s := newTestStore(t, config.Default(), gitHub, disp)
+	gitHub.setCreatePullRequestFunc(func(context.Context, gh.CreatePullRequestInput) (model.PullRequest, error) {
+		return model.PullRequest{ID: "PR_new"}, nil
+	})
+
+	if !s.CreatePullRequest(gh.CreatePullRequestInput{RepositoryID: "R_1", Title: "t"}, nil, nil, []string{"BOT_1"}) {
+		t.Fatal("CreatePullRequest() = false, want true")
+	}
+	runUntilIdle(t, disp)
+
+	calls := gitHub.requestReviewersCallsSnapshot()
+	if len(calls) != 1 || len(calls[0].botIDs) != 1 || calls[0].botIDs[0] != "BOT_1" || !calls[0].union {
+		t.Fatalf("RequestReviewers calls = %+v, want one union call with botIDs [BOT_1]", calls)
 	}
 }

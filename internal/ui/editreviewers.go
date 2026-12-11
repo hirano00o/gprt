@@ -8,9 +8,12 @@
 // App.reviewersRepo name which form opened it and which repository to
 // search — see openReviewersOverlay's own doc comment.
 //
-// Candidates come from three sources, merged and deduplicated by ID: every
-// currently-selected reviewer (user or team, always shown so it stays
-// toggleable regardless of the typed query), reviewersRepo's own
+// Candidates come from four sources, merged and deduplicated by ID: every
+// currently-selected reviewer (user, team or bot, always shown so it stays
+// toggleable regardless of the typed query), the Copilot review bot
+// (model.CopilotReviewer, offered only on github.com — no API lists
+// reviewer-capable bots, and GHES schemas may lack RequestReviewsInput.botIds
+// — when the query is empty or matches its name), reviewersRepo's own
 // Store.MentionableUsersOf(reviewersRepo) filtered locally by substring
 // against the typed query (each carrying a real GraphQL node ID,
 // model.User.ID, selected by internal/gh/queries/mentionable_users.graphql
@@ -24,6 +27,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/cli/go-gh/v2/pkg/auth"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 
@@ -85,9 +89,10 @@ func (a *App) openReviewersOverlay(owner string, repo model.RepoRef, selected ma
 
 // editReviewersEntries returns the overlay's current rows: every
 // currently-selected reviewer first (in login order, always shown so it
-// stays toggleable regardless of the typed search text), then every
-// mentionable user matching the typed query not already selected, then
-// every team from the latest search result not already selected.
+// stays toggleable regardless of the typed search text), then Copilot when
+// offered (see the file header), then every mentionable user matching the
+// typed query not already selected, then every team from the latest search
+// result not already selected.
 func (a *App) editReviewersEntries() []reviewerEntry {
 	var entries []reviewerEntry
 	seen := map[string]bool{}
@@ -105,6 +110,11 @@ func (a *App) editReviewersEntries() []reviewerEntry {
 	query := ""
 	if a.editReviewersSearch != nil {
 		query = strings.ToLower(a.editReviewersSearch.GetText())
+	}
+	if c := model.CopilotReviewer; !seen[c.ID] && auth.NormalizeHostname(a.reviewersRepo.Host) == "github.com" &&
+		(strings.Contains(strings.ToLower(c.Login), query) || strings.Contains("copilot", query)) {
+		seen[c.ID] = true
+		entries = append(entries, reviewerEntry{reviewer: c})
 	}
 	for _, u := range a.deps.Store.MentionableUsersOf(a.reviewersRepo) {
 		// A mentionable user with no ID (should not normally happen now
@@ -158,15 +168,18 @@ func (a *App) rebuildEditReviewersList() {
 }
 
 // editReviewerItemText renders one row: a "[x]"/"[ ]" marker, the login,
-// and its kind (user/team).
+// and its kind (user/team/bot).
 func editReviewerItemText(e reviewerEntry) string {
 	marker := "[ ]"
 	if e.selected {
 		marker = "[x]"
 	}
 	kind := "user"
-	if e.reviewer.Kind == model.ReviewerKindTeam {
+	switch e.reviewer.Kind {
+	case model.ReviewerKindTeam:
 		kind = "team"
+	case model.ReviewerKindBot:
+		kind = "bot"
 	}
 	return marker + " @" + e.reviewer.Login + " (" + kind + ")"
 }

@@ -119,7 +119,7 @@ type fakeGitHub struct {
 	teamsFunc                func(ctx context.Context, org, query string, first int) ([]model.Team, model.RateLimit, error)
 	compareFilesFunc         func(ctx context.Context, repo model.RepoRef, base, head string) (gh.CompareResult, error)
 	updatePullRequestFunc    func(ctx context.Context, id string, in gh.UpdatePullRequestInput) (model.PullRequest, error)
-	requestReviewersFunc     func(ctx context.Context, id string, userIDs, teamIDs []string, union bool) ([]model.Reviewer, error)
+	requestReviewersFunc     func(ctx context.Context, id string, userIDs, teamIDs, botIDs []string, union bool) ([]model.Reviewer, error)
 	markReadyForReviewFunc   func(ctx context.Context, id string) (bool, error)
 	convertToDraftFunc       func(ctx context.Context, id string) (bool, error)
 	mergePullRequestFunc     func(ctx context.Context, id string, method model.MergeMethod, commitHeadline, commitBody *string, expectedHeadOID string) (model.PullRequest, error)
@@ -194,9 +194,9 @@ type updatePullRequestCall struct {
 
 // requestReviewersCall records one RequestReviewers invocation.
 type requestReviewersCall struct {
-	id               string
-	userIDs, teamIDs []string
-	union            bool
+	id                       string
+	userIDs, teamIDs, botIDs []string
+	union                    bool
 }
 
 // mergePullRequestCall records one MergePullRequest invocation.
@@ -384,7 +384,7 @@ func newFakeGitHub() *fakeGitHub {
 		updatePullRequestFunc: func(context.Context, string, gh.UpdatePullRequestInput) (model.PullRequest, error) {
 			return model.PullRequest{}, nil
 		},
-		requestReviewersFunc: func(context.Context, string, []string, []string, bool) ([]model.Reviewer, error) {
+		requestReviewersFunc: func(context.Context, string, []string, []string, []string, bool) ([]model.Reviewer, error) {
 			return nil, nil
 		},
 		markReadyForReviewFunc: func(context.Context, string) (bool, error) {
@@ -673,15 +673,15 @@ func (f *fakeGitHub) UpdatePullRequest(
 }
 
 func (f *fakeGitHub) RequestReviewers(
-	ctx context.Context, id string, userIDs, teamIDs []string, union bool,
+	ctx context.Context, id string, userIDs, teamIDs, botIDs []string, union bool,
 ) ([]model.Reviewer, error) {
 	f.mu.Lock()
 	f.requestReviewersCalls = append(
-		f.requestReviewersCalls, requestReviewersCall{id: id, userIDs: userIDs, teamIDs: teamIDs, union: union},
+		f.requestReviewersCalls, requestReviewersCall{id: id, userIDs: userIDs, teamIDs: teamIDs, botIDs: botIDs, union: union},
 	)
 	fn := f.requestReviewersFunc
 	f.mu.Unlock()
-	return fn(ctx, id, userIDs, teamIDs, union)
+	return fn(ctx, id, userIDs, teamIDs, botIDs, union)
 }
 
 func (f *fakeGitHub) MarkReadyForReview(ctx context.Context, id string) (bool, error) {
@@ -1087,7 +1087,7 @@ func (f *fakeGitHub) setUpdatePullRequestFunc(
 // setRequestReviewersFunc reassigns requestReviewersFunc under the lock,
 // for the same reason setSearchFunc does.
 func (f *fakeGitHub) setRequestReviewersFunc(
-	fn func(ctx context.Context, id string, userIDs, teamIDs []string, union bool) ([]model.Reviewer, error),
+	fn func(ctx context.Context, id string, userIDs, teamIDs, botIDs []string, union bool) ([]model.Reviewer, error),
 ) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

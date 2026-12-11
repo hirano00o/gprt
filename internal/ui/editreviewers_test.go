@@ -25,8 +25,8 @@ func TestEditReviewersRemoveExistingReviewer(t *testing.T) {
 
 	act(app.app, func() { app.openEditReviewersOverlay() })
 	waitFor(t, app.app, func() bool { return app.overlay == "editreviewers" })
-	if got := query(app.app, func() int { return len(app.editReviewersEntries()) }); got != 1 {
-		t.Fatalf("entries = %d, want 1 (bob)", got)
+	if got := query(app.app, func() int { return len(app.editReviewersEntries()) }); got != 2 {
+		t.Fatalf("entries = %d, want 2 (bob, Copilot)", got)
 	}
 
 	act(app.app, func() {
@@ -108,15 +108,15 @@ func TestEditReviewersAddNewIndividualUser(t *testing.T) {
 	act(app.app, func() { app.openEditReviewersOverlay() })
 	waitFor(t, app.app, func() bool { return app.overlay == "editreviewers" })
 
-	if got := query(app.app, func() int { return len(app.editReviewersEntries()) }); got != 2 {
-		t.Fatalf("entries = %d, want 2 (bob selected, carol addable)", got)
+	if got := query(app.app, func() int { return len(app.editReviewersEntries()) }); got != 3 {
+		t.Fatalf("entries = %d, want 3 (bob selected, Copilot, carol addable)", got)
 	}
 
-	// carol (index 1: bob, the already-selected reviewer, sorts first) is
-	// toggled on.
+	// carol (index 2: bob, the already-selected reviewer, sorts first, then
+	// Copilot) is toggled on.
 	act(app.app, func() {
 		app.app.SetFocus(app.editReviewersView)
-		app.editReviewersView.SetCurrentItem(1)
+		app.editReviewersView.SetCurrentItem(2)
 		app.toggleCurrentEditReviewer()
 	})
 	sendSpecial(app.app, tcell.KeyEnter)
@@ -276,15 +276,105 @@ func TestEditReviewersShowsLoadingUntilMentionableUsersResolve(t *testing.T) {
 	waitFor(t, app.app, func() bool { return app.overlay == "editreviewers" })
 
 	waitFor(t, app.app, func() bool { return containsSubstring(lastEditReviewersRowText(app), "loading") })
-	if got := query(app.app, func() int { return len(app.editReviewersEntries()) }); got != 1 {
-		t.Fatalf("entries while loading = %d, want 1 (bob only; carol not yet resolved)", got)
+	if got := query(app.app, func() int { return len(app.editReviewersEntries()) }); got != 2 {
+		t.Fatalf("entries while loading = %d, want 2 (bob, Copilot; carol not yet resolved)", got)
 	}
 
 	close(block)
 
 	waitFor(t, app.app, func() bool { return len(app.deps.Store.MentionableUsers()) == 1 })
-	waitFor(t, app.app, func() bool { return len(app.editReviewersEntries()) == 2 })
+	waitFor(t, app.app, func() bool { return len(app.editReviewersEntries()) == 3 })
 	if got := query(app.app, func() string { return lastEditReviewersRowText(app) }); containsSubstring(got, "loading") {
 		t.Fatalf("last row after resolving = %q, want the loading marker gone", got)
+	}
+}
+
+// hasCopilotRow reports whether the overlay currently offers Copilot, and
+// returns that row's rendered text.
+func hasCopilotRow(app *App) (string, bool) {
+	for _, e := range app.editReviewersEntries() {
+		if e.reviewer.ID == model.CopilotReviewer.ID {
+			return editReviewerItemText(e), true
+		}
+	}
+	return "", false
+}
+
+// TestEditReviewersCopilotCandidateVisibility covers when the Copilot bot is
+// offered: on github.com for an empty query or one matching its name, never
+// for a non-matching query, and never on a GHES host.
+func TestEditReviewersCopilotCandidateVisibility(t *testing.T) {
+	t.Parallel()
+
+	app, _, fake, _ := newTestApp(t, nil)
+	openDetailForComposer(t, app, fake, editablePR(fixtureRef(1)))
+	sendRune(app.app, 'E')
+	waitFor(t, app.app, func() bool { return app.editForm != nil })
+	act(app.app, func() { app.openEditReviewersOverlay() })
+	waitFor(t, app.app, func() bool { return app.overlay == "editreviewers" })
+
+	tests := []struct {
+		name  string
+		host  string
+		query string
+		want  bool
+	}{
+		{"empty query on github.com", "github.com", "", true},
+		{"prefix of Copilot", "github.com", "cop", true},
+		{"substring of login", "github.com", "REVIEWER", true},
+		{"no match", "github.com", "zzz", false},
+		{"GHES host", "ghes.example.com", "", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := query(app.app, func() bool {
+				app.reviewersRepo.Host = tc.host
+				app.editReviewersSearch.SetText(tc.query)
+				text, ok := hasCopilotRow(app)
+				if ok && !containsSubstring(text, "(bot)") {
+					t.Errorf("row text = %q, want a (bot) kind", text)
+				}
+				return ok
+			})
+			if got != tc.want {
+				t.Errorf("Copilot offered = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestEditReviewersAddCopilotSendsBotID covers toggling Copilot on in the
+// overlay and saving: its node ID reaches RequestReviewers as a bot ID, not
+// a user ID.
+func TestEditReviewersAddCopilotSendsBotID(t *testing.T) {
+	t.Parallel()
+
+	app, _, fake, _ := newTestApp(t, nil)
+	openDetailForComposer(t, app, fake, editablePR(fixtureRef(1))) // ReviewRequests: [bob]
+
+	sendRune(app.app, 'E')
+	waitFor(t, app.app, func() bool { return app.editForm != nil })
+	act(app.app, func() { app.openEditReviewersOverlay() })
+	waitFor(t, app.app, func() bool { return app.overlay == "editreviewers" })
+
+	act(app.app, func() {
+		app.app.SetFocus(app.editReviewersView)
+		app.editReviewersView.SetCurrentItem(1) // bob is 0, Copilot 1
+		app.toggleCurrentEditReviewer()
+	})
+	sendSpecial(app.app, tcell.KeyEnter)
+	waitFor(t, app.app, func() bool { return app.overlay == "editform" })
+	if _, ok := query(app.app, func() map[string]model.Reviewer { return app.editFormSelectedReviewers })[model.CopilotReviewer.ID]; !ok {
+		t.Fatal("form selection lacks Copilot after confirming")
+	}
+
+	act(app.app, func() { app.saveEditForm() })
+	waitFor(t, app.app, func() bool { return len(fake.RequestReviewersCalls()) == 1 })
+	call := fake.RequestReviewersCalls()[0]
+	if len(call.botIDs) != 1 || call.botIDs[0] != model.CopilotReviewer.ID {
+		t.Errorf("RequestReviewers botIDs = %v, want [%s]", call.botIDs, model.CopilotReviewer.ID)
+	}
+	if len(call.userIDs) != 1 || call.userIDs[0] != "U_bob" {
+		t.Errorf("RequestReviewers userIDs = %v, want [U_bob]", call.userIDs)
 	}
 }

@@ -68,4 +68,4 @@ These keys are fixed and cannot be remapped.
 | `Esc` | Close a suggestion list; otherwise close the form, asking first if anything was entered or changed |
 | `Ctrl-w l` / `Ctrl-w h` | In the create form: focus the diff preview / go back to the form |
 
-The Repository, Head, and Base fields suggest values as you type. In the create form, choosing a repository fills Base with its default branch and, if the body is still empty, fills the body from the repository's first pull request template. "Edit body" opens the same editor as comments.
+The Repository, Head, and Base fields suggest values as you type. In the create form, choosing a repository fills Base with its default branch and, if the body is still empty, fills the body from the repository's first pull request template. "Edit body" opens the same editor as comments. The Reviewers list offers users and teams, and on github.com also the GitHub Copilot review bot (shown as `bot`; type `copilot` to find it).
