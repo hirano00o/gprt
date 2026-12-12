@@ -77,6 +77,11 @@ func (a *App) reactToCurrentThreadComment() {
 		a.showToast("not on a comment thread", theme.Warning)
 		return
 	}
+	a.reactToThreadComment(th)
+}
+
+// reactToThreadComment runs the react action on th, the thread under the cursor on either tab.
+func (a *App) reactToThreadComment(th model.ReviewThread) {
 	switch len(th.Comments) {
 	case 0:
 		a.showToast("no comments to react to", theme.Warning)
