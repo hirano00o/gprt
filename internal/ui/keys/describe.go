@@ -32,6 +32,7 @@ var descriptions = map[Action]string{
 	ActionDetailTabNext:        "Switch to the next tab",
 	ActionDetailTabPrev:        "Switch to the previous tab",
 	ActionDetailOpenLink:       "Open a link in the block",
+	ActionDetailCopy:           "Copy text from the block",
 	ActionFilesToggleTree:      "Show or hide the file tree",
 	ActionDiffVisual:           "Select lines for a range comment",
 	ActionDiffComment:          "Add a comment",

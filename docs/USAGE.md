@@ -73,3 +73,9 @@ The Repository, Head, and Base fields suggest values as you type. In the create 
 ## Opening links
 
 `o` and `gx` (a URL written in the PR-tab block under the cursor; a menu when the block has several) open only `http` and `https` URLs. `gx` finds Markdown links and bare URLs, not raw HTML `<a href>` tags. The browser is the first of these that is set: the `GPRT_BROWSER` environment variable, the `browser` setting in `config.yaml`, `$BROWSER`, then the OS default.
+
+## Copying
+
+Copying uses the `clipboard` setting in `config.yaml`: a command that receives the text on stdin, for example `clipboard: pbcopy` or `clipboard: xclip -selection clipboard` (split with shell quoting). When it is empty, gprt asks the terminal to set the clipboard with the OSC 52 escape sequence. That needs a terminal that supports OSC 52 and allows it (some disable it by default), and inside tmux `set -g set-clipboard on`. A terminal that ignores the sequence fails silently, so set `clipboard` to a command when copying does nothing.
+
+On the PR tab, move to a block (description, comment, review, commit, review thread) and press `y`. The block's raw text opens read-only. Select with `v` (characters) or `V` (lines), move with the usual vim motions, then press `y` to copy. The view closes and gprt toasts "copied N chars". `q` or `Esc` closes it without copying.

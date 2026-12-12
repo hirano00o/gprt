@@ -44,6 +44,9 @@ type Deps struct {
 	Icons theme.Icons
 	// Browser opens a pull request's URL in the user's browser.
 	Browser *browser.Opener
+	// Clipboard receives text yanked from the PR-tab copy view. A nil
+	// Clipboard makes the copy view report an error instead of copying.
+	Clipboard ClipboardWriter
 	// Logger receives structured logs for recovered panics and similar
 	// operational events.
 	Logger *slog.Logger
@@ -508,6 +511,17 @@ type App struct {
 	reactionPickerView *tview.List
 	reactionSubjectID  string
 
+	// copyViewEditor/copyViewReturnFocus back the "copyview" overlay
+	// (copyview.go). The return focus is a dedicated field, not
+	// savedFocus, which is single-shot (see restoreFocus).
+	copyViewEditor      *editor.Editor
+	copyViewReturnFocus tview.Primitive
+	copyViewRef         model.PRRef
+
+	// screen is the live tcell screen, captured on every draw so the
+	// clipboard writer can emit OSC 52 through it. See currentScreen.
+	screen tcell.Screen
+
 	// rowIndex maps a ListRow.ID (a PR's PRRef.Key()) to the data needed
 	// to preview it and to decide whether reaching it should trigger
 	// Store.LoadMore, rebuilt every time buildRows runs.
@@ -578,6 +592,7 @@ func New(deps Deps) *App {
 		previewDelay: previewDebounce,
 	}
 	a.app.SetBeforeDrawFunc(func(screen tcell.Screen) bool {
+		a.screen = screen
 		a.images.beforeDraw(screen)
 		return false
 	})

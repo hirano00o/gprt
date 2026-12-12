@@ -14,8 +14,11 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/gdamore/tcell/v2"
+
 	"github.com/hirano00o/gprt/internal/browser"
 	"github.com/hirano00o/gprt/internal/cache"
+	"github.com/hirano00o/gprt/internal/clipboard"
 	"github.com/hirano00o/gprt/internal/config"
 	"github.com/hirano00o/gprt/internal/drafts"
 	"github.com/hirano00o/gprt/internal/gh"
@@ -140,10 +143,13 @@ func run() error {
 		Keymap:  km,
 		Icons:   theme.IconsFor(cfg.Icons),
 		Browser: opener,
-		Logger:  logger,
-		Recent:  recentMessages(logger),
-		Version: version,
-		Drafts:  draftStore,
+		// The getter runs on the UI goroutine (from the copy view's yank
+		// callback); Screen is nil until the first draw.
+		Clipboard: clipboard.New(cfg.Clipboard, func() tcell.Screen { return app.Screen() }),
+		Logger:    logger,
+		Recent:    recentMessages(logger),
+		Version:   version,
+		Drafts:    draftStore,
 	})
 
 	return app.Run()

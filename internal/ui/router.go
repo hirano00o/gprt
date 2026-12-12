@@ -84,6 +84,8 @@ func (a *App) handleKey(ev *tcell.EventKey) *tcell.EventKey {
 			return a.routeThreadListKey(ev, normalized)
 		case "reaction":
 			return a.routeReactionKey(ev, normalized)
+		case "copyview":
+			return a.routeCopyViewKey(ev, normalized)
 		case "merge":
 			return a.routeMergeKey(ev, normalized)
 		case "editform":
@@ -484,6 +486,10 @@ func (a *App) dispatch(action keys.Action, count int) {
 	case keys.ActionDetailOpenLink:
 		if a.app.GetFocus() == a.prView {
 			a.openLinkInCurrentBlock()
+		}
+	case keys.ActionDetailCopy:
+		if a.app.GetFocus() == a.prView {
+			a.openCopyView()
 		}
 	case keys.ActionDetailTabNext:
 		a.nextTab()

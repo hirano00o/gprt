@@ -1,6 +1,15 @@
 package editor
 
-import "github.com/hirano00o/gprt/internal/ui/keys"
+import (
+	"strings"
+
+	"github.com/hirano00o/gprt/internal/ui/keys"
+)
+
+// mutatingNormalKeys are the normal-mode keys that change the buffer or enter
+// insert mode, all refused when Vim is read-only. d and c are listed so the
+// operator is never armed at all, which also keeps their motions harmless.
+const mutatingNormalKeys = "dcxXDCsSJpPuiaIAoO"
 
 // handleNormal processes one keystroke in ModeNormal.
 func (v *Vim) handleNormal(k keys.Key) Action {
@@ -10,7 +19,9 @@ func (v *Vim) handleNormal(k keys.Key) Action {
 	}
 	if k.Kind == keys.KindRune && k.Mod == modCtrl {
 		if k.Rune == 'r' {
-			v.redo()
+			if !v.readOnly {
+				v.redo()
+			}
 			v.resetPending()
 			return Action{Kind: Consumed}
 		}
@@ -40,6 +51,11 @@ func (v *Vim) handleNormal(k keys.Key) Action {
 	// presses keep trying to reach the same column.
 	wasVertical := v.lastWasVertical
 	v.lastWasVertical = false
+
+	if v.readOnly && strings.ContainsRune(mutatingNormalKeys, k.Rune) {
+		v.resetPending()
+		return Action{Kind: Consumed}
+	}
 
 	switch k.Rune {
 	case 'h', 'l', 'w', 'b', 'e', '0', '^', '$':
