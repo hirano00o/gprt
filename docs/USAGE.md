@@ -69,3 +69,7 @@ These keys are fixed and cannot be remapped.
 | `Ctrl-w l` / `Ctrl-w h` | In the create form: focus the diff preview / go back to the form |
 
 The Repository, Head, and Base fields suggest values as you type. In the create form, choosing a repository fills Base with its default branch and, if the body is still empty, fills the body from the repository's first pull request template. "Edit body" opens the same editor as comments. The Reviewers list offers users and teams, and on github.com also the GitHub Copilot review bot (shown as `bot`; type `copilot` to find it).
+
+## Opening links
+
+`o` and `gx` (a URL written in the PR-tab block under the cursor; a menu when the block has several) open only `http` and `https` URLs. `gx` finds Markdown links and bare URLs, not raw HTML `<a href>` tags. The browser is the first of these that is set: the `GPRT_BROWSER` environment variable, the `browser` setting in `config.yaml`, `$BROWSER`, then the OS default.
