@@ -84,6 +84,8 @@ var defaultTable = []defaultEntry{
 	{[]Context{ContextDetail, ContextFiles, ContextDiff}, "<BS>", ActionDetailTabPrev}, // Ctrl-h, see doc comment above
 	{[]Context{ContextDetail, ContextFiles, ContextDiff}, "gT", ActionDetailTabPrev},
 
+	{[]Context{ContextPR}, "gx", ActionDetailOpenLink},
+
 	{[]Context{ContextGlobal}, "<C-w>o", ActionGlobalToggleList},
 	// Bound in ContextDiff too (not just ContextFiles): once the tree is
 	// hidden, focus can only ever be on the diff, so the action to show it

@@ -31,6 +31,7 @@ var descriptions = map[Action]string{
 	ActionGlobalCommand:        "Open the command line",
 	ActionDetailTabNext:        "Switch to the next tab",
 	ActionDetailTabPrev:        "Switch to the previous tab",
+	ActionDetailOpenLink:       "Open a link in the block",
 	ActionFilesToggleTree:      "Show or hide the file tree",
 	ActionDiffVisual:           "Select lines for a range comment",
 	ActionDiffComment:          "Add a comment",
