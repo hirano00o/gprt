@@ -104,6 +104,7 @@ refresh_interval: 90s
 icons: nerd
 editor: nvim
 browser: firefox
+clipboard: xclip -selection clipboard
 highlight_style: monokai
 image_protocol: kitty
 tab_width: 2
@@ -128,6 +129,7 @@ keys:
 		Icons:           "nerd",
 		Editor:          "nvim",
 		Browser:         "firefox",
+		Clipboard:       "xclip -selection clipboard",
 		HighlightStyle:  "monokai",
 		ImageProtocol:   "kitty",
 		TabWidth:        2,
@@ -139,7 +141,7 @@ keys:
 	}
 
 	if got.Host != want.Host || got.RefreshInterval != want.RefreshInterval || got.Icons != want.Icons ||
-		got.Editor != want.Editor || got.Browser != want.Browser || got.HighlightStyle != want.HighlightStyle ||
+		got.Editor != want.Editor || got.Browser != want.Browser || got.Clipboard != want.Clipboard || got.HighlightStyle != want.HighlightStyle ||
 		got.TabWidth != want.TabWidth || got.List.State != want.List.State {
 		t.Fatalf("Load() = %+v, want %+v", got, want)
 	}

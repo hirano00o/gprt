@@ -60,6 +60,15 @@ type Options struct {
 	// buffer is always left unchanged when this fires. A nil OnError
 	// just leaves the failure visible in the status line only.
 	OnError func(message string)
+	// ReadOnly shows the text without letting it change: every command that
+	// would edit the buffer (insert, delete, change, paste, join, undo/redo,
+	// ":e") does nothing, while motions, visual selection and yank still
+	// work. See Vim.SetReadOnly.
+	ReadOnly bool
+	// OnYank is called with the register text whenever a yank (y{motion},
+	// yy, visual or visual-line y) fills it, in read-only and editable mode alike.
+	// Deletes and changes never call it. See Vim.SetOnYank.
+	OnYank func(text string)
 }
 
 // textAreaAdapter implements Text over a *tview.TextArea, the production
@@ -143,6 +152,8 @@ func New(opts Options) *Editor {
 	}
 	e.adapter = &textAreaAdapter{area: area}
 	e.vim = NewVim(e.adapter)
+	e.vim.SetReadOnly(opts.ReadOnly)
+	e.vim.SetOnYank(opts.OnYank)
 	area.SetChangedFunc(e.onChanged)
 	area.SetBlurFunc(e.resetCursorStyle)
 
@@ -408,6 +419,8 @@ func (e *Editor) renderStatus() {
 			e.status.SetText(e.externalEditorErr)
 		case e.vim.LastCommandError() != "":
 			e.status.SetText(e.vim.LastCommandError())
+		case e.opts.ReadOnly:
+			e.status.SetText("READ-ONLY · v select · y yank · :q close")
 		default:
 			e.status.SetText("Ctrl-s send · :q close · :e $EDITOR")
 		}

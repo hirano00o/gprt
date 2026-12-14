@@ -36,6 +36,7 @@ const (
 	ActionDetailTabNext        Action = "detail.tab_next"
 	ActionDetailTabPrev        Action = "detail.tab_prev"
 	ActionDetailOpenLink       Action = "detail.open_link"
+	ActionDetailCopy           Action = "detail.copy"
 	ActionFilesToggleTree      Action = "files.toggle_tree"
 	ActionDiffVisual           Action = "diff.visual"
 	ActionDiffComment          Action = "diff.comment"
@@ -78,7 +79,7 @@ func AllActions() []Action {
 		ActionGlobalFocusLeft, ActionGlobalFocusRight, ActionGlobalFocusDown, ActionGlobalFocusUp,
 		ActionGlobalToggleList, ActionGlobalReload, ActionGlobalOpenBrowser,
 		ActionGlobalHelp, ActionGlobalQuit, ActionGlobalCommand,
-		ActionDetailTabNext, ActionDetailTabPrev, ActionDetailOpenLink,
+		ActionDetailTabNext, ActionDetailTabPrev, ActionDetailOpenLink, ActionDetailCopy,
 		ActionFilesToggleTree,
 		ActionDiffVisual, ActionDiffComment, ActionDiffCommentFile,
 		ActionDiffFold, ActionDiffUnfoldAll, ActionDiffFoldAll,

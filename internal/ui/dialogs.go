@@ -220,6 +220,8 @@ func (a *App) overlayStillOpen(parent string) bool {
 		return a.threadListView != nil
 	case "reaction":
 		return a.reactionPickerView != nil
+	case "copyview":
+		return a.copyViewEditor != nil
 	case "merge":
 		return a.mergeDialogOpen()
 	case "editform":

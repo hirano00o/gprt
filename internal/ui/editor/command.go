@@ -57,6 +57,10 @@ func (v *Vim) submitCommand() Action {
 		v.lastCmdErr = ""
 		return Action{Kind: DiscardRequested, Command: cmd}
 	case "e":
+		if v.readOnly {
+			v.lastCmdErr = "read-only"
+			return Action{Kind: Consumed, Command: cmd}
+		}
 		v.lastCmdErr = ""
 		return Action{Kind: ExternalEditRequested, Command: cmd}
 	default:

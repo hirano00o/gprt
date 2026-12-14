@@ -19,6 +19,10 @@ type Config struct {
 	Editor string `yaml:"editor"`
 	// Browser overrides $BROWSER for opening URLs.
 	Browser string `yaml:"browser"`
+	// Clipboard is the command that receives copied text on stdin (for
+	// example "pbcopy" or "xclip -selection clipboard"). Empty means copy
+	// through the terminal with OSC 52.
+	Clipboard string `yaml:"clipboard"`
 	// HighlightStyle is the chroma style name used for diff syntax
 	// highlighting.
 	HighlightStyle string `yaml:"highlight_style"`

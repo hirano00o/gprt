@@ -85,6 +85,7 @@ var defaultTable = []defaultEntry{
 	{[]Context{ContextDetail, ContextFiles, ContextDiff}, "gT", ActionDetailTabPrev},
 
 	{[]Context{ContextPR}, "gx", ActionDetailOpenLink},
+	{[]Context{ContextPR}, "y", ActionDetailCopy},
 
 	{[]Context{ContextGlobal}, "<C-w>o", ActionGlobalToggleList},
 	// Bound in ContextDiff too (not just ContextFiles): once the tree is

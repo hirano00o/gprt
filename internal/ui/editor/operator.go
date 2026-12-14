@@ -86,6 +86,7 @@ func (v *Vim) applyCharOp(op rune, start, end int) {
 	case 'y':
 		v.register, v.registerLinewise = seg, false
 		v.text.SetCursor(start)
+		v.yanked()
 	case 'd':
 		v.register, v.registerLinewise = seg, false
 		v.replace(start, end, "")
@@ -155,6 +156,7 @@ func (v *Vim) applyLinewiseDeleteOrYank(op rune, otherPos int) {
 		}
 		lineStart, lineEnd := lineBounds(v.text.Text(), target)
 		v.text.SetCursor(firstNonBlankPos(v.text.Text(), lineStart, lineEnd))
+		v.yanked()
 		v.resetPending()
 		return
 	}

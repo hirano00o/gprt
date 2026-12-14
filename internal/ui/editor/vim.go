@@ -180,6 +180,13 @@ type Vim struct {
 	insertActive   bool
 	insertSnapshot string
 
+	// readOnly, when true, makes every buffer-changing command a no-op
+	// (see SetReadOnly).
+	readOnly bool
+	// onYank, when non-nil, is called with the register text each time a
+	// yank (never a delete or change) fills it (see SetOnYank).
+	onYank func(text string)
+
 	undoStack []undoEntry
 	redoStack []undoEntry
 
@@ -208,6 +215,25 @@ type Vim struct {
 // unqualified name.
 func NewVim(t Text) *Vim {
 	return &Vim{text: t}
+}
+
+// SetReadOnly makes Vim refuse every command that would change the buffer:
+// entering insert mode (i a I A o O and the c family, s, S, C), d/D/x/X, p/P,
+// J, u, Ctrl-r, visual d/x/c, and ":e". Motions, counts, visual selection and
+// yank keep working. Insert mode is never entered, so no key is ever
+// Forwarded to the underlying TextArea.
+func (v *Vim) SetReadOnly(ro bool) { v.readOnly = ro }
+
+// SetOnYank registers f to be called with the unnamed register's text each
+// time a yank (y{motion}, yy, visual y) sets it. Deletes and changes also
+// write the register but never call f. A nil f disables the hook.
+func (v *Vim) SetOnYank(f func(text string)) { v.onYank = f }
+
+// yanked reports a just-completed yank to the onYank hook.
+func (v *Vim) yanked() {
+	if v.onYank != nil {
+		v.onYank(v.register)
+	}
 }
 
 // Mode returns Vim's current mode.

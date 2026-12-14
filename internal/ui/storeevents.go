@@ -30,6 +30,7 @@ func (a *App) subscribeStore() {
 			// "whichever one happens to be open" — see
 			// closeComposerIfWrongPR's own doc comment.
 			a.closeComposerIfWrongPR()
+			a.closeCopyViewIfWrongPR()
 			a.closeEditFormIfWrongPR()
 			a.closeMergeDialogIfWrongPR()
 			a.clearDiffSearchIfWrongPR()

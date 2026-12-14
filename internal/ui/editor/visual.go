@@ -63,7 +63,9 @@ func (v *Vim) handleVisual(k keys.Key) Action {
 			// is the closest equivalent, and keeps redo's own cursor
 			// placement (already clamped to the new text) authoritative.
 			v.exitVisual()
-			v.redo()
+			if !v.readOnly {
+				v.redo()
+			}
 			return Action{Kind: ModeChanged}
 		}
 		return Action{Kind: Consumed}
@@ -111,14 +113,19 @@ func (v *Vim) handleVisual(k keys.Key) Action {
 		v.updateVisualSelection()
 		v.count = 0
 		return Action{Kind: Consumed}
-	case 'd', 'x':
-		v.applyVisualOp('d')
+	case 'd', 'x', 'c':
+		if v.readOnly {
+			v.count = 0
+			return Action{Kind: Consumed}
+		}
+		op := 'd'
+		if k.Rune == 'c' {
+			op = 'c'
+		}
+		v.applyVisualOp(op)
 		return Action{Kind: ModeChanged}
 	case 'y':
 		v.applyVisualOp('y')
-		return Action{Kind: ModeChanged}
-	case 'c':
-		v.applyVisualOp('c')
 		return Action{Kind: ModeChanged}
 	case 'v':
 		if v.mode == ModeVisual {
@@ -196,6 +203,7 @@ func (v *Vim) applyVisualLineOp(op rune, text string, a, b int) {
 	case 'y':
 		v.mode = ModeNormal
 		v.text.SetCursor(start)
+		v.yanked()
 	case 'd':
 		delStart, delEnd := start, end
 		switch {
@@ -225,6 +233,7 @@ func (v *Vim) applyVisualCharOp(op rune, text string, start, end int) {
 	case 'y':
 		v.mode = ModeNormal
 		v.text.SetCursor(start)
+		v.yanked()
 	case 'd':
 		v.mode = ModeNormal
 		v.replace(start, end, "")
