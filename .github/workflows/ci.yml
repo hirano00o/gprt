@@ -50,7 +50,7 @@ jobs:
             ~/.cache/go-build
             ~/go/pkg/mod
           key: go-ghostty-race-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum', 'scripts/build-libghostty-vt.sh') }}
-      - uses: xyzzylabs/setup-zig@fb55ba04635dd082fd00079dc49c67e643292e40 # v1.0.8
+      - uses: xyzzylabs/setup-zig@4bad1a72fe291648b03d4c09da3647ebd408641c # v1.0.9
         with:
           version: 0.17.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -60,7 +60,7 @@ jobs:
       - run: ./scripts/build-libghostty-vt.sh >> "$GITHUB_ENV"
       - run: go vet -tags ghostty ./internal/ui
       - run: go test -race -tags ghostty ./internal/ui -run Ghostty
-      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+      - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: v2.15
           args: --build-tags ghostty ./internal/ui/...
@@ -72,6 +72,6 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+      - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: v2.15
